@@ -202,7 +202,8 @@ def load_huggingface_dataset(config: dict[str, Any]) -> dict[str, Any]:
     dataset = datasets.load_dataset(**load_kwargs)
 
     decode = getattr(dataset, "decode", None)
-    if callable(decode):
+    # Streaming CSV and text can lack the schema required by decode(False).
+    if callable(decode) and getattr(dataset, "features", None):
         dataset = decode(False)
 
     skip = getattr(dataset, "skip", None)
