@@ -29,7 +29,9 @@ const endpointDefinition: NodeDefinition = {
   ],
 };
 
-function EndpointHarness({ onUpdate = vi.fn() }: { onUpdate?: ReturnType<typeof vi.fn> }) {
+type UpdateHandler = (field: string, value: unknown) => void;
+
+function EndpointHarness({ onUpdate = vi.fn() }: { onUpdate?: UpdateHandler }) {
   const [baseUrl, setBaseUrl] = useState("http://models.test/v1");
   const props = {
     id: "endpoint",

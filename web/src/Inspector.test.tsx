@@ -91,7 +91,9 @@ const endpointDefinition: NodeDefinition = {
   ],
 };
 
-function InspectorEndpointHarness({ onUpdate = vi.fn() }: { onUpdate?: ReturnType<typeof vi.fn> }) {
+type UpdateHandler = (field: string, value: unknown) => void;
+
+function InspectorEndpointHarness({ onUpdate = vi.fn() }: { onUpdate?: UpdateHandler }) {
   const [baseUrl, setBaseUrl] = useState("http://models.test/v1");
   const selectedNode: WorkflowNode = {
     id: "endpoint",
