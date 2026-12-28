@@ -5,8 +5,9 @@ tests, and small pull requests are especially useful while the project is in alp
 
 ## Development setup
 
-Install Python 3.12, [uv](https://docs.astral.sh/uv/), and Node.js 22. From the
-repository root:
+Install Python 3.12, [uv](https://docs.astral.sh/uv/), and Node.js. The web test
+environment requires Node.js `^22.22.2 || ^24.15.0 || >=26`. Run the following
+from the repository root.
 
 ```powershell
 uv sync --python 3.12

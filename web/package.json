@@ -34,14 +34,10 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.0.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "~5.7.2",
     "vite": "^6.4.6",
     "vitest": "^5.0.5"
-  },
-  "overrides": {
-    "brace-expansion": "^5.0.12",
-    "minimatch": "^10.2.6"
   }
 }
