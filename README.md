@@ -98,7 +98,7 @@ Copy `.env.example` to `.env` if you want to change anything. `run.ps1` loads it
 uv run --env-file .env glitchlab
 ```
 
-- `GLITCHLAB_WORKSPACE`: the folder that file nodes can read and write. Defaults to wherever you start Glitchlab.
+- `GLITCHLAB_WORKSPACE`: the folder that file nodes can use. Defaults to wherever you start Glitchlab. In Glitchlab's own folder, they can only write to `runs/`.
 - `GLITCHLAB_STATE_DIR`: where saved graphs and workflows live. Defaults to `.glitchlab` in the workspace.
 - `GLITCHLAB_CACHE_DIR`: where cached completions live. Defaults to `cache` inside `.glitchlab`.
 - `GLITCHLAB_HOST` and `GLITCHLAB_PORT`: default to `127.0.0.1` and `8788`.
@@ -125,7 +125,9 @@ Runs are NOT saved to disk for you, only the completion cache is. If you want to
 
 This is local research software. There's no login and nothing separating one user from another, so keep it on your own machine and off the open internet.
 
-File nodes can't leave the workspace unless you let them, but a graph can still write files inside it and call whatever endpoint it names. It can't send your API keys anywhere you haven't allowed, and file nodes won't open `.env` files. If somebody sends you one, read it before you run it.
+Here's what a graph can't do. It can't send your API keys anywhere you haven't allowed. Its file nodes can't leave the workspace unless you let them, won't open `.env` files, and won't write to hidden files, your saved graphs, or Glitchlab's own code. If your workspace is the Glitchlab folder, which it is by default, `runs/` is the only place in it that a graph can write to.
+
+It can still read the other files in your workspace, send what it finds to whatever address it names, and overwrite your ordinary files if your workspace is a folder of your own. It can also use the keys you've set up where they're allowed to go, so it can spend your OpenRouter credit or load your private Hugging Face datasets. So if somebody sends you one, read it before you run it, and set `GLITCHLAB_WORKSPACE` to a folder with nothing private in it.
 
 ## Working on it
 

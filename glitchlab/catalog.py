@@ -544,7 +544,16 @@ NODE_DEFINITIONS: list[dict[str, Any]] = [
         "inputs": [_port("value", "any")],
         "outputs": [_port("file", "file")],
         "fields": [
-            _field("path", "text", "runs/output.jsonl", inline=True),
+            _field(
+                "path",
+                "text",
+                "runs/output.jsonl",
+                help_text=(
+                    "Path in the workspace. Inside Glitchlab's own folder, only runs/ "
+                    "can be written."
+                ),
+                inline=True,
+            ),
             _field(
                 "format",
                 "select",

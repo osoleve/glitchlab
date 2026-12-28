@@ -51,6 +51,7 @@ from .models import (
     RunScope,
     RunStartedEvent,
 )
+from .output_paths import check_output_path
 from .workflows import (
     FOLD_ACCUMULATOR_PORT,
     FOLD_COUNT_PORT,
@@ -738,6 +739,7 @@ class GraphEngine:
 
     def _write_value(self, value: Any, config: dict[str, Any]) -> dict[str, Any]:
         path = self._resolve_workspace_path(str(config.get("path", "")))
+        check_output_path(path, workspace=self.workspace, cache_dir=self.cache_dir)
         if path.exists() and not bool(config.get("overwrite", False)):
             raise FileExistsError(f"{path} already exists; enable overwrite to replace it.")
         path.parent.mkdir(parents=True, exist_ok=True)

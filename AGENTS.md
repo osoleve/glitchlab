@@ -69,7 +69,8 @@ The app is served at `http://127.0.0.1:8788`.
 - Completion cache keys must cover every request-affecting field. Bump the
   package version when cached result schemas or cache semantics change.
 - File nodes remain scoped to `GLITCHLAB_WORKSPACE` unless the documented
-  absolute-path override is explicitly enabled.
+  absolute-path override is explicitly enabled. Every node that writes must call
+  `check_output_path`.
 - Glitchlings must be discovered through their public registry and invoked
   deterministically with recorded specs, seeds, and application order.
 - Saved graphs must not become an arbitrary Python-code execution channel.
