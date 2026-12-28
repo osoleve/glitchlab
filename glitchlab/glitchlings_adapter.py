@@ -22,7 +22,9 @@ _MODULE: Any | None = None
 _IMPORT_ERROR: str | None = None
 
 
-def _candidate_source_path() -> Path | None:
+def glitchlings_source_path() -> Path | None:
+    """Return the configured Glitchlings checkout that is imported, if there is one."""
+
     configured = setting("GLITCHLINGS_PATH").strip()
     if configured:
         candidate = Path(configured).expanduser()
@@ -39,7 +41,7 @@ def load_glitchlings() -> Any:
     if _MODULE is not None:
         return _MODULE
 
-    source_path = _candidate_source_path()
+    source_path = glitchlings_source_path()
     if source_path is not None and str(source_path) not in sys.path:
         sys.path.insert(0, str(source_path))
 
