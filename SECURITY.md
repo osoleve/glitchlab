@@ -17,7 +17,9 @@ By default it binds to loopback and restricts file nodes to `GLITCHLAB_WORKSPACE
 Do not expose Glitchlab directly to an untrusted network. It does not provide
 authentication or tenant isolation.
 
-Provider credentials must be supplied through environment variables. Saved graphs
+Provider credentials must be supplied through environment variables. A graph names
+the variable, and the server sends its value only to destinations that are built in or
+listed in `GLITCHLAB_KEY_DESTINATIONS`. File nodes do not open `.env` files. Saved graphs
 may contain prompts, model outputs, source paths, endpoint URLs, and experiment
 provenance, so review those artifacts before sharing them.
 

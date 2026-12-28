@@ -353,7 +353,10 @@ NODE_DEFINITIONS: list[dict[str, Any]] = [
                 "api_key_env",
                 "text",
                 "",
-                help_text="Environment variable containing the key; never the key itself.",
+                help_text=(
+                    "Environment variable containing the key; never the key itself. "
+                    "It is sent only to addresses allowed in GLITCHLAB_KEY_DESTINATIONS."
+                ),
             ),
             _field("timeout_seconds", "number", 120),
         ],
@@ -370,7 +373,11 @@ NODE_DEFINITIONS: list[dict[str, Any]] = [
                 "api_key_env",
                 "text",
                 "OPENROUTER_API_KEY",
-                help_text="Environment variable containing the key; never the key itself.",
+                help_text=(
+                    "Environment variable containing the key; never the key itself. "
+                    "Names other than OPENROUTER_API_KEY need an entry in "
+                    "GLITCHLAB_KEY_DESTINATIONS."
+                ),
                 inline=True,
             ),
             _field(
@@ -513,7 +520,10 @@ NODE_DEFINITIONS: list[dict[str, Any]] = [
                 "text",
                 "",
                 label="Token environment variable",
-                help_text="Optional environment variable for a private Hub dataset token.",
+                help_text=(
+                    "Optional environment variable for a private Hub dataset token. "
+                    "Names other than HF_TOKEN need an entry in GLITCHLAB_KEY_DESTINATIONS."
+                ),
             ),
         ],
     },

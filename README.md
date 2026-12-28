@@ -105,8 +105,15 @@ uv run --env-file .env glitchlab
 - `GLITCHLAB_GLITCHLINGS_PATH`: a local Glitchlings checkout, if you'd rather use that than the installed package.
 - `GLITCHLAB_ALLOW_ABSOLUTE_PATHS`: set it to `1` to let file nodes out of the workspace.
 - `OPENROUTER_API_KEY` and `HF_TOKEN`: only if you use OpenRouter or private datasets.
+- `GLITCHLAB_KEY_DESTINATIONS`: where any other API key is allowed to go. More on this next.
 
-API keys belong in environment variables. A graph stores the name of the variable and never the key.
+API keys belong in environment variables. A graph stores the name of the variable and never the key, and it doesn't get to decide where the key is sent. You do that, with a list of variable names and the base URLs they can go to:
+
+```bash
+GLITCHLAB_KEY_DESTINATIONS=OPENAI_API_KEY=https://api.openai.com/v1,LAB_KEY=http://192.168.1.20:8000/v1
+```
+
+The URL has to match the one on the endpoint node. If you want one key to go to two places, list it twice. `OPENROUTER_API_KEY` and `HF_TOKEN` already work with OpenRouter and Hugging Face, and a server that doesn't need a key doesn't need an entry. For a private dataset token with another name, use `https://huggingface.co`.
 
 ## How did I get this output?
 
@@ -118,7 +125,7 @@ Runs are NOT saved to disk for you, only the completion cache is. If you want to
 
 This is local research software. There's no login and nothing separating one user from another, so keep it on your own machine and off the open internet.
 
-File nodes can't leave the workspace unless you let them, but a graph can still write files inside it and call whatever endpoint it names. If somebody sends you one, read it before you run it.
+File nodes can't leave the workspace unless you let them, but a graph can still write files inside it and call whatever endpoint it names. It can't send your API keys anywhere you haven't allowed, and file nodes won't open `.env` files. If somebody sends you one, read it before you run it.
 
 ## Working on it
 

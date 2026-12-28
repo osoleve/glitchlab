@@ -72,6 +72,10 @@ async def test_openrouter_endpoint_uses_raw_completions_and_env_secret(
 ) -> None:
     calls: list[dict[str, Any]] = []
     monkeypatch.setenv("TEST_OPENROUTER_KEY", "first-secret-key")
+    monkeypatch.setenv(
+        "GLITCHLAB_KEY_DESTINATIONS",
+        "TEST_OPENROUTER_KEY=https://openrouter.ai/api/v1",
+    )
 
     def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -261,6 +265,10 @@ def test_huggingface_dataset_records_exact_bounded_source_and_hides_token(
         ),
     )
     monkeypatch.setenv("PRIVATE_HF_TOKEN", "hf_secret_value")
+    monkeypatch.setenv(
+        "GLITCHLAB_KEY_DESTINATIONS",
+        "PRIVATE_HF_TOKEN=https://huggingface.co",
+    )
 
     result = load_huggingface_dataset(
         {

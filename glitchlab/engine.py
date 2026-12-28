@@ -6,7 +6,6 @@ import asyncio
 import hashlib
 import itertools
 import json
-import os
 import platform
 import re
 import time
@@ -27,6 +26,7 @@ from .catalog import (
     with_control_ports,
 )
 from .config import setting, state_directory
+from .credentials import OPENROUTER_BASE_URL, credential_for
 from .glitchlings_adapter import corrupt_text, plugin_status
 from .huggingface_adapter import load_huggingface_dataset
 from .models import (
@@ -65,6 +65,7 @@ from .workflows import (
 
 HOLE_PATTERN = re.compile(r"(?<!\?)\?([A-Za-z_][A-Za-z0-9_]*)")
 ENV_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+ATTRIBUTION_HEADERS = {"http-referer", "x-openrouter-title"}
 SENTENCE_BOUNDARY_PATTERN = re.compile(r"[.!?](?=\s|$)")
 LINE_BOUNDARY_PATTERN = re.compile(r"\r\n|\r|\n")
 THINK_END_PATTERN = re.compile(r"</\s*think\s*>(?:\r\n|\r|\n)*", re.IGNORECASE)
@@ -391,6 +392,13 @@ class GraphEngine:
             resolved = candidate.resolve()
         else:
             resolved = (self.workspace / candidate).resolve()
+        # Windows ignores trailing dots and spaces, and a colon there opens a file stream.
+        name = resolved.name.split(":", 1)[0].rstrip(". ").lower()
+        if name != ".env.example" and (name == ".env" or name.startswith(".env.")):
+            raise ValueError(
+                "File nodes cannot open .env files, because they can hold API keys. "
+                "Use a file with another name."
+            )
         if setting("ALLOW_ABSOLUTE_PATHS") != "1":
             try:
                 resolved.relative_to(self.workspace)
@@ -652,7 +660,11 @@ class GraphEngine:
                 raise ValueError(
                     "api_key_env must name an environment variable, not contain a key."
                 )
-            api_key = os.getenv(api_key_env)
+            # An endpoint value can reach this node over an untyped wire, so the checks
+            # belong here, where the request is made, and not on the endpoint nodes.
+            if any(name.lower() not in ATTRIBUTION_HEADERS for name in headers):
+                raise ValueError("An endpoint that uses an API key cannot set custom headers.")
+            api_key = credential_for(api_key_env, base_url)
             if not api_key:
                 raise ValueError(f"Endpoint expects API key environment variable {api_key_env!r}.")
             headers["Authorization"] = f"Bearer {api_key}"
@@ -685,9 +697,13 @@ class GraphEngine:
         started = time.perf_counter()
         if self.http_client is None:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.post(url, json=request_body, headers=headers)
+                response = await client.post(
+                    url, json=request_body, headers=headers, follow_redirects=False
+                )
         else:
-            response = await self.http_client.post(url, json=request_body, headers=headers)
+            response = await self.http_client.post(
+                url, json=request_body, headers=headers, follow_redirects=False
+            )
         latency_ms = (time.perf_counter() - started) * 1000
         response.raise_for_status()
         payload = response.json()
@@ -1061,7 +1077,7 @@ class GraphEngine:
                 "endpoint": {
                     "kind": "endpoint_ref",
                     "provider": "openrouter",
-                    "base_url": "https://openrouter.ai/api/v1",
+                    "base_url": OPENROUTER_BASE_URL,
                     "api_key_env": str(config.get("api_key_env", "OPENROUTER_API_KEY")),
                     "timeout_seconds": float(config.get("timeout_seconds", 120)),
                     "headers": headers,
