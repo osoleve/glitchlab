@@ -243,8 +243,7 @@ export function LoomEditor({ graph, node, onChange, onClose }: LoomEditorProps) 
         >
           <i aria-hidden="true" />
           <span>
-            <strong>{entryLabel(branch.entry.text)}</strong>
-            <small>{branch.entry.source}</small>
+            <strong>{entryLabel(branch.entry.text)}</strong> <small>{branch.entry.source}</small>
           </span>
         </button>
         {branch.children.length > 0 && (

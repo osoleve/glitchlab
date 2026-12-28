@@ -28,7 +28,8 @@ A saved graph is a JSON file, and there's no node that runs arbitrary Python.
 
 ## Quick start
 
-You'll need Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer.
+You'll need Python 3.12, [uv](https://docs.astral.sh/uv/) and a supported version
+of Node.js (22.22.2 or later in 22.x, 24.15.0 or later in 24.x, or 26 and up).
 
 On Windows:
 
