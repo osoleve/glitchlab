@@ -1,37 +1,34 @@
-# Glitchlab
+# Glitchlab Workbench
 
 [![CI](https://github.com/osoleve/glitchlab/actions/workflows/ci.yml/badge.svg)](https://github.com/osoleve/glitchlab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Glitchlab is a workflow orchestrator for structured inference, currently focused on text. It's a WIP and personal software, so don't expect Alteryx-quality software.
+Glitchlab Workbench is a workflow orchestrator for language models that runs on your own machine. You wire prompts, models, datasets and text transformations together on a canvas, run the thing, and then you can see what every node did to get you there.
+
+It's alpha software that I built for myself first, so don't expect Alteryx. Do expect cable ties.
 
 > "we have alteryx at home"
 >
 > [img](https://github.com/user-attachments/assets/72b048df-5e6c-4361-b0b5-6cc23498cb95)
 
+(A note on names: [Glitchlab](https://glitchlab.llc) is my research and software practice, and this is its workbench. The Python package, the command and the settings all just say `glitchlab`.)
 
+## What's in the box
 
+- **Cable ties!** Select some wires, tie them together and drag the ties wherever you want them. A wire can run through several ties, snipping one only frees that stretch, and tidying the graph moves the ties along with the nodes.
+- **A basic loom!** Grow a text into branches, compare them, and pick the one the rest of the graph gets to see. You can write a branch yourself, ask the model for up to four at a time, or steer token by token from its ten likeliest next tokens (your model server has to return logprobs for that last one).
+- **Glitchlings.** Corrupt your text on purpose with [Glitchlings](https://github.com/osoleve/glitchlings), seeded so you get the same damage every time.
+- **Hugging Face datasets.** Pull in up to 10,000 rows of a dataset, with the exact commit they came from written down for you. A Select field node gets you the column you want.
+- **Folds.** Save a workflow, then run it once per item in a list and carry the result forward. More on this below.
+- **Typed wires.** The canvas won't connect two things that don't fit, and the whole graph gets checked again before it runs, so you find out it's broken before you've spent any tokens. Right-click a node and pick **Run to here** to run only the part you care about.
+- **A completion cache.** Send the exact same request twice and the second one comes off your disk. Every result tells you whether it was a hit.
+- **Canvas notes and collapsible frames**, because you will not remember what that cluster of nodes was for.
 
-
-It is a local-first, typed node workbench for connecting model completions, deterministic transformations, datasets, collections, and files without losing track of how an output was produced.
-
-Glitchlab is the distribution, Python package, CLI, API, and workbench.
-
-## Features
-
-- **Cable ties!** Clamp wires at the spot you selected with draggable tie pairs — a wire can run through several, the route follows their shortest physical order, snipping frees just that stretch, and tidy layout moves nodes and ties together while preserving that route order.
-- **Canvas notes.** Leave resizable, color-coded guidance inside saved graphs and templates.
-- **A basic loom!** Grow and compare branching text histories without flattening them into a single prompt.
-- **Glitchlings integration for text perturbation.** Discover operations from the public registry, seed them deterministically, and record what happened.
-- **Hugging Face integration for loading datasets.** Select bounded rows and columns for use in a graph.
-- Typed ports, preflight validation, partial execution, and deterministic runs.
-- Raw OpenAI-compatible `/v1/completions`, including an OpenRouter preset.
-- Reusable workflows, bounded folds, collection tools, file I/O, cache telemetry, and complete run manifests.
-- Saved graphs that stay data, rather than quietly becoming arbitrary Python programs.
+A saved graph is a JSON file, and there's no node that runs arbitrary Python.
 
 ## Quick start
 
-You will need Python 3.12, [uv](https://docs.astral.sh/uv/), and Node.js 22 or newer.
+You'll need Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 22 or newer.
 
 On Windows:
 
@@ -52,64 +49,91 @@ npm --prefix web run build
 uv run glitchlab
 ```
 
-Open [http://127.0.0.1:8788](http://127.0.0.1:8788).
+Then open [http://127.0.0.1:8788](http://127.0.0.1:8788). Next time you only need the last line, or `.\run.ps1 -SkipInstall` on Windows.
 
-The canvas works without a model server. Generation nodes need a raw OpenAI-compatible completions endpoint; the starter graph expects one at `http://127.0.0.1:8790/v1`.
+You can poke around the canvas without a model. To generate anything, you need a server that speaks the OpenAI-style `/v1/completions` API. The starter graph looks for one at `http://127.0.0.1:8790/v1` and calls the model `model-id`, so change both to match what you're running.
 
-Use **Open → Templates** for checked-in starting points, including a Fold-generated math worksheet, two-model synthesis, and a deterministic prompt-corruption A/B lab.
+**Open → Templates** has a few graphs to start from:
 
-## Models and providers
+- **Prompt corruption A/B lab** sends a model the same prompt twice, once clean and once with typos, and lines up the answers.
+- **Two-model synthesis** gets a draft from each of two models, then has one of them combine the drafts.
+- **Fold-generated math worksheet** writes five questions, then assembles them into a worksheet.
+- **Hugging Face prompts through OpenRouter** needs no local model, just an `OPENROUTER_API_KEY`.
 
-Glitchlab deliberately sends raw prompts to `/v1/completions`. It does not silently apply a chat template or trim prompt whitespace.
+## Your prompt is your prompt
 
-A completion can optionally trim its generated text through the final explicit sentence or line boundary. Sentence mode recognizes `.`, `!`, or `?` followed by whitespace or the end of the generation; line mode recognizes the last newline. **After final `</think>`** discards a thinking-model prefix through its final closing tag and returns the answer that follows. If the selected boundary never appears, the processed text is empty. The original provider text remains in the completion's raw provenance, and the transform is recorded under `postprocessing`.
+Completion nodes send exactly the text you gave them to `/v1/completions`. There's no chat template and nobody trims your whitespace, because to a base model a trailing space is a different prompt.
 
-You can point completion nodes at:
+You can point them at a local server, at OpenRouter (it has its own node), or at anything else that speaks the same API.
 
-- a local OpenAI-compatible server;
-- OpenRouter;
-- another compatible endpoint.
+The output is yours to trim if you want to. **Trim output at** has three settings:
 
-## Fold reusable workflows
+- **Final sentence** cuts after the last `.`, `!` or `?` that has whitespace or the end of the text behind it.
+- **Final line** cuts at the last line break.
+- **After final `</think>`** throws out a thinking model's thinking and keeps the answer.
 
-Fold is a higher-order form of a saved workflow, not a special model node. When saving a reusable workflow, mark exactly one public output as **Fold step**. You may also mark one public input as **Current accumulator** and one as **Current item**; every unmarked input remains an ordinary typed input on the generated fold node. The library then offers both the normal workflow call and `Fold · <workflow>`.
+If the thing you're trimming to never shows up, you get empty text back. The untouched response stays on the result under `raw`, with a record of the trim under `postprocessing`.
 
-Every fold takes an initial accumulator and a collection of items. It invokes the immutable workflow version once per item and updates the accumulator using one explicit mode:
+## Folds, or: do that again but with the next one
 
-- **Replace with step result** for a conventional fold;
-- **Append step text** with a visible separator;
-- **Collect step as list item** without flattening nested results.
+A fold takes a workflow you've saved, a list of items and a starting value, which it calls the accumulator. It runs the workflow once per item and updates the accumulator each time.
 
-The Range node creates bounded integer collections with `start`, `stop`, and `step`. Fold also has its own maximum-iteration guard and returns a compact iteration trace containing each item, raw step value, and child-run identity. Workflow and Fold nodes embed their immutable workflow snapshot, so saved graphs and checked-in templates remain runnable without workspace-local workflow records.
+To make a workflow foldable, mark one of its outputs as **Fold step** when you save it. You can also mark one input as **Current accumulator** and one as **Current item**. Any other inputs stay ordinary inputs and get the same value every time around. The node library will then have both the workflow and a `Fold · <workflow>` node.
 
-For sentence-by-sentence continuation, save a completion as a workflow, mark its prompt as the current accumulator and its result as the fold step, select sentence trimming, and use **Append step text**. For worksheet generation, leave the prompt/model inputs fixed, mark each generated question as the fold step, fold over `Range(0, 5)` with an empty List accumulator and **Collect step as list item**, then Join the resulting question collection into the worksheet assembly prompt.
+You choose how each step updates the accumulator:
 
-## Configuration
+- **Replace with step result** is the fold you know from functional programming.
+- **Append step text** sticks the new text on the end, with a separator you pick.
+- **Collect step as list item** adds the result to a list, nested results and all.
 
-Copy `.env.example` to `.env` when you need local configuration. `run.ps1` loads it automatically.
+Say you want a story one sentence at a time. Save a completion as a workflow with its prompt as the current accumulator and its result as the fold step, set it to trim at the final sentence, and use **Append step text**. If you want five of something, fold over a Range node from 0 to 5 with an empty list and **Collect step as list item**. That's how the math worksheet template works.
 
-Useful settings include:
+Every fold has a maximum number of iterations (100 unless you change it) and gives you a trace of what happened on each one. Workflow and Fold nodes carry their own copy of the workflow they use, so a saved graph still runs on a machine that's never seen it.
 
-- `GLITCHLAB_WORKSPACE` — the root available to file nodes.
-- `GLITCHLAB_STATE_DIR` — an optional state-root override.
-- `GLITCHLAB_CACHE_DIR` — the completion-cache location.
-- `GLITCHLAB_GLITCHLINGS_PATH` — an optional local Glitchlings checkout.
-- `OPENROUTER_API_KEY` and `HF_TOKEN` — optional provider credentials.
-- `GLITCHLAB_ALLOW_ABSOLUTE_PATHS=1` — explicitly allow file nodes outside the workspace.
+## Settings
 
-Graphs may store the name of an API-key environment variable, but never the secret itself.
+Copy `.env.example` to `.env` if you want to change anything. `run.ps1` loads it for you. On macOS or Linux you have to ask:
 
-## Provenance and safety
+```bash
+uv run --env-file .env glitchlab
+```
 
-Every run records the graph digest, execution order, timings, terminal outputs, cache status, and model/provider metadata. File nodes are confined to `GLITCHLAB_WORKSPACE` unless the absolute-path override is deliberately enabled.
+- `GLITCHLAB_WORKSPACE`: the folder that file nodes can use. Defaults to wherever you start Glitchlab. In Glitchlab's own folder, they can only write to `runs/`.
+- `GLITCHLAB_STATE_DIR`: where saved graphs and workflows live. Defaults to `.glitchlab` in the workspace.
+- `GLITCHLAB_CACHE_DIR`: where cached completions live. Defaults to `cache` inside `.glitchlab`.
+- `GLITCHLAB_HOST` and `GLITCHLAB_PORT`: default to `127.0.0.1` and `8788`.
+- `GLITCHLAB_GLITCHLINGS_PATH`: a local Glitchlings checkout, if you'd rather use that than the installed package.
+- `GLITCHLAB_ALLOW_ABSOLUTE_PATHS`: set it to `1` to let file nodes out of the workspace.
+- `OPENROUTER_API_KEY` and `HF_TOKEN`: only if you use OpenRouter or private datasets.
+- `GLITCHLAB_KEY_DESTINATIONS`: where any other API key is allowed to go. More on this next.
 
-Glitchlab is local research software, not a hardened multi-user execution service. Treat imported graphs as input worth reviewing before you run them.
+API keys belong in environment variables. A graph stores the name of the variable and never the key, and it doesn't get to decide where the key is sent. You do that, with a list of variable names and the base URLs they can go to:
 
-## Development
+```bash
+GLITCHLAB_KEY_DESTINATIONS=OPENAI_API_KEY=https://api.openai.com/v1,LAB_KEY=http://192.168.1.20:8000/v1
+```
 
-Backend checks:
+The URL has to match the one on the endpoint node. If you want one key to go to two places, list it twice. `OPENROUTER_API_KEY` and `HF_TOKEN` already work with OpenRouter and Hugging Face, and a server that doesn't need a key doesn't need an entry. For a private dataset token with another name, use `https://huggingface.co`.
 
-```powershell
+## How did I get this output?
+
+Every completed run comes back with a manifest: the graph itself and a digest of it, the order the nodes ran in, and the versions of Glitchlab, Python and Glitchlings that ran it. Each node adds its timing and its outputs. Completions keep the model, the provider, the parameters and the raw response, and corrupted text keeps its input, its seed and which glitchlings got to it in what order.
+
+Runs are NOT saved to disk for you, only the completion cache is. If you want to keep a result, end the graph with a Write file node.
+
+## Before you run someone else's graph
+
+This is local research software. There's no login and nothing separating one user from another, so keep it on your own machine and off the open internet.
+
+Here's what a graph can't do. It can't send your API keys anywhere you haven't allowed. Its file nodes can't leave the workspace unless you let them, won't open `.env` files, and won't write to hidden files, your saved graphs, or Glitchlab's own code. If your workspace is the Glitchlab folder, which it is by default, `runs/` is the only place in it that a graph can write to.
+
+It can still read the other files in your workspace, send what it finds to whatever address it names, and overwrite your ordinary files if your workspace is a folder of your own. It can also use the keys you've set up where they're allowed to go, so it can spend your OpenRouter credit or load your private Hugging Face datasets. So if somebody sends you one, read it before you run it, and set `GLITCHLAB_WORKSPACE` to a folder with nothing private in it.
+
+## Working on it
+
+Backend checks, from the repo root:
+
+```bash
 uv sync --python 3.12
 uv run ruff check .
 uv run python scripts/export_openapi.py --check
@@ -118,13 +142,14 @@ uv run pytest -q
 
 Frontend checks:
 
-```powershell
-Set-Location web
+```bash
+cd web
 npm ci
 npm run api:check
 npm run lint
 npm test
 npm run build
+npm run test:e2e:install
 npm run test:e2e
 ```
 
