@@ -5,13 +5,13 @@ from __future__ import annotations
 import base64
 import importlib
 import math
-import os
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, time
 from enum import Enum
 from typing import Any
 
+from .credentials import HUGGING_FACE_URL, credential_for
 from .glitchlings_adapter import GlitchlingsUnavailable, load_glitchlings
 
 MAX_DATASET_ROWS = 10_000
@@ -177,7 +177,7 @@ def load_huggingface_dataset(config: dict[str, Any]) -> dict[str, Any]:
     if token_env:
         if not ENV_NAME_PATTERN.fullmatch(token_env):
             raise ValueError("token_env must name an environment variable, not contain a token.")
-        token = os.getenv(token_env)
+        token = credential_for(token_env, HUGGING_FACE_URL)
         if not token:
             raise ValueError(
                 f"Dataset expects token environment variable {token_env!r}."

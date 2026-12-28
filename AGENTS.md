@@ -64,11 +64,13 @@ The app is served at `http://127.0.0.1:8788`.
 - Prompt whitespace is semantically significant. Do not trim it implicitly.
   Prefer a visible warning or an explicit transformation node.
 - Graphs may name an API-key environment variable but must never persist the
-  secret value.
+  secret value. Read credentials only through `glitchlab/credentials.py`, which
+  decides where each one may be sent.
 - Completion cache keys must cover every request-affecting field. Bump the
   package version when cached result schemas or cache semantics change.
 - File nodes remain scoped to `GLITCHLAB_WORKSPACE` unless the documented
-  absolute-path override is explicitly enabled.
+  absolute-path override is explicitly enabled. Every node that writes must call
+  `check_output_path`.
 - Glitchlings must be discovered through their public registry and invoked
   deterministically with recorded specs, seeds, and application order.
 - Saved graphs must not become an arbitrary Python-code execution channel.
