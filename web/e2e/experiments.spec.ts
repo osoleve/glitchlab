@@ -177,3 +177,14 @@ test("a run can be stopped, resumed, read, exported, and compared", async ({ pag
   await expect(bench.getByText("Run imported and verified.")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("an empty canvas says what each card still needs", async ({ page }) => {
+  await page.goto("/");
+  await expect(card(page, "loom")).toBeVisible();
+  await page.getByRole("button", { name: "Open graph or template" }).click();
+  await page.getByText("Empty graph").click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(0);
+  await page.getByPlaceholder("Filter nodes").fill("Cases");
+  await page.getByRole("button", { name: /^Cases The inputs to test/ }).click();
+  await expect(page.locator(".react-flow__node")).toContainText("Connect Model and Target");
+});

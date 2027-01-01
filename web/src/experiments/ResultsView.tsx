@@ -172,13 +172,18 @@ export function ResultsView({
   useEffect(() => {
     const controller = new AbortController();
     let timer = 0;
+    const asked = performance.now();
     api
       .fetchResults(runId, controller.signal)
       .then((found) => {
         setResults(found);
         setError(undefined);
         onRunChange(found);
-        if (LIVE.has(found.run.status)) timer = window.setTimeout(() => setTick(tick + 1), 500);
+        if (LIVE.has(found.run.status)) {
+          // Large runs take longer to read, so read them less often and let the worker work.
+          const pause = Math.max(400, (performance.now() - asked) * 5);
+          timer = window.setTimeout(() => setTick(tick + 1), pause);
+        }
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -221,7 +226,11 @@ export function ResultsView({
   const { run, experiment } = results;
   const live = LIVE.has(run.status);
   const best = results.settings[0];
-  const held = chosen ?? best?.settings ?? {};
+  const rests = (found: Settings) => Object.values(found).every((item) => item.value === 0);
+  // When nothing beats leaving the model alone, look at the best edit that did something.
+  const nothingHelped = best !== undefined && rests(best.settings);
+  const busiest = results.settings.find((item) => !rests(item.settings));
+  const held = chosen ?? (nothingHelped ? busiest : best)?.settings ?? {};
   const control =
     experiment.parameters.find((item) => item.id === controlId) ?? experiment.parameters[0];
   const measure = measures.find((item) => item.id === measureId) ?? measures[0];
@@ -305,7 +314,16 @@ export function ResultsView({
 
         <section className={cx(styles, "answer")}>
           <div>
-            {best ? (
+            {best && nothingHelped ? (
+              <>
+                <h3>No edit helped</h3>
+                <p>
+                  Leaving the model alone scored best.
+                  {busiest &&
+                    ` The closest edit was ${settingText(busiest.settings, experiment, compact)}, with a reward of ${signed(busiest.mean_reward)}.`}
+                </p>
+              </>
+            ) : best ? (
               <>
                 <small>
                   {results.settings.length === 1 ? "The setting" : "Best setting tried"}

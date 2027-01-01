@@ -176,7 +176,7 @@ def test_a_case_cannot_be_searched_and_held_out(bass, check) -> None:
 @pytest.mark.parametrize(
     ("node", "change", "expected"),
     [
-        ("site", {"match": "trombone"}, "does not appear"),
+        ("site", {"match": "trombone"}, "does not contain"),
         ("site", {"visits": "L9P1"}, "has no layer 9"),
         ("site", {"visits": "L0P2"}, "runs once"),
         ("site", {"visits": "second"}, "not a layer and pass"),
@@ -222,7 +222,7 @@ def test_unfinished_graphs_still_get_feedback(bass, check) -> None:
     bass.edges = [edge for edge in bass.edges if edge["target"] != "objective"]
     response, compiled = check(bass)
 
-    assert response.nodes["objective"].status == "error"
+    assert response.nodes["objective"].status == "incomplete"
     assert response.nodes["experiment"].status == "waiting"
     assert response.nodes["site"].view["cases"][0]["target"]["tokens"]
     assert not compiled
@@ -289,3 +289,12 @@ def test_strength_ranges() -> None:
     for bad in ("0:1", "0:1:-0.1", "a", "0:1:0", "nan", "inf", "0:1:0.00001"):
         with pytest.raises(FragmentError):
             parse_values(bad)
+
+
+def test_unnamed_word_groups_are_called_by_their_words(bass, compile_bundle) -> None:
+    for node in bass.nodes:
+        if node["id"] == "instruments":
+            node["title"] = "Word group"
+    labels = compile_bundle(bass).manifest.annotations["labels"].values()
+    assert "guitar, drums …" in labels
+    assert "Word group" not in labels

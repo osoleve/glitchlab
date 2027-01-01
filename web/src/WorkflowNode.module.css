@@ -679,6 +679,10 @@
   width: 304px;
 }
 
+.workflow-node.has-face.face-site:has([data-deep]) {
+  width: 448px;
+}
+
 .workflow-node.has-face.face-cases,
 .workflow-node.has-face.face-experiment {
   width: 288px;

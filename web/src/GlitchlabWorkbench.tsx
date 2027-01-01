@@ -2766,6 +2766,18 @@ export function GlitchlabWorkbench() {
                   <button
                     type="button"
                     className={cx(styles, "graph-library-item")}
+                    onClick={() => openHydratedDraft({ name: "New graph", nodes: [], edges: [] })}
+                    disabled={Boolean(loadingDocumentId) || !catalog}
+                  >
+                    <span>
+                      <strong>Empty graph</strong>
+                      <small>Build from the node library</small>
+                    </span>
+                    <FilePlus2 size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(styles, "graph-library-item")}
                     onClick={openStarterCopy}
                     disabled={Boolean(loadingDocumentId) || !catalog}
                   >

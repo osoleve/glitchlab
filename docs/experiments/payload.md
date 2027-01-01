@@ -179,7 +179,8 @@ is admissible when all of them are satisfied.
 | `random_direction` | Each place moves as far as the real edit moved it, in a seeded direction. |
 
 `settings` maps every control to a `value` and its `sites`. `pair` groups trials to compare with each
-other: an edit and the random edits matched to it share one. `draw` numbers the random edits within a
+other: an edit and the random edits matched to it share one, and matching trials also have equal
+`settings`. `draw` numbers the random edits within a
 pair. Trials use search cases only. Held-out cases are in `cases.jsonl` so their contents are fixed
 in advance, but no trial may name one.
 

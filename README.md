@@ -22,6 +22,7 @@ It's alpha software that I built for myself first, so don't expect Alteryx. Do e
 - **Folds.** Save a workflow, then run it once per item in a list and carry the result forward. More on this below.
 - **Typed wires.** The canvas won't connect two things that don't fit, and the whole graph gets checked again before it runs, so you find out it's broken before you've spent any tokens. Right-click a node and pick **Run to here** to run only the part you care about.
 - **A completion cache.** Send the exact same request twice and the second one comes off your disk. Every result tells you whether it was a hit.
+- **Experiments on a model's insides.** Pick a word, pick a layer, and drag a slider to swap what the model thinks that word means. More on this below.
 - **Canvas notes and collapsible frames**, because you will not remember what that cluster of nodes was for.
 
 A saved graph is a JSON file, and there's no node that runs arbitrary Python.
@@ -59,6 +60,7 @@ You can poke around the canvas without a model. To generate anything, you need a
 - **Prompt corruption A/B lab** sends a model the same prompt twice, once clean and once with typos, and lines up the answers.
 - **Two-model synthesis** gets a draft from each of two models, then has one of them combine the drafts.
 - **Fold-generated math worksheet** writes five questions, then assembles them into a worksheet.
+- **Lexical ambiguity patching** and **Steering a word's meaning** let you mess with the inside of a (very small, fake) model. Neither needs a model server.
 - **Hugging Face prompts through OpenRouter** needs no local model, just an `OPENROUTER_API_KEY`.
 
 ## Your prompt is your prompt
@@ -91,6 +93,20 @@ Say you want a story one sentence at a time. Save a completion as a workflow wit
 
 Every fold has a maximum number of iterations (100 unless you change it) and gives you a trace of what happened on each one. Workflow and Fold nodes carry their own copy of the workflow they use, so a saved graph still runs on a machine that's never seen it.
 
+## Which bass is it?
+
+"Mira played the bass." "Mira caught the bass." Same word, different bass, and somewhere inside the model there's a spot where that gets decided. So let's go poke it!
+
+Open **Lexical ambiguity patching** and press **Play**. You get a slider. Drag it, and the model's idea of "bass" in the first sentence slides toward the one in the second, and you can watch guitars lose to salmon as it goes. Click another square in the grid on the canvas to try a different layer.
+
+Then you build your own. You choose the sentences, the word, the layers, what to do to them, which answers you care about and what counts as a win, and all of that is ordinary nodes and wires. If you can't work out a good setting yourself, there's a search that'll play for you. When you like what you have, run every combination, or export it as a file that another machine can run.
+
+It comes with the boring parts too, because "I pushed it and something happened" is not a finding. It'll check that a do-nothing edit does nothing, try random pushes of the same size to see if yours was special, and keep some sentences sealed until you've committed to a setting.
+
+[One big disclaimer: the model in there is a toy I can fit in a JSON file. The arithmetic is real but the word meanings were typed in by hand, so you'll learn how the experiments work and nothing at all about language models. Everything it touches says "Simulated". Hooking up a real one means writing a worker, and there's a spec for that.]
+
+The full guide is in [docs/experiments](docs/experiments/README.md).
+
 ## Settings
 
 Copy `.env.example` to `.env` if you want to change anything. `run.ps1` loads it for you. On macOS or Linux you have to ask:
@@ -105,6 +121,7 @@ uv run --env-file .env glitchlab
 - `GLITCHLAB_HOST` and `GLITCHLAB_PORT`: default to `127.0.0.1` and `8788`.
 - `GLITCHLAB_GLITCHLINGS_PATH`: a local Glitchlings checkout, if you'd rather use that than the installed package.
 - `GLITCHLAB_ALLOW_ABSOLUTE_PATHS`: set it to `1` to let file nodes out of the workspace.
+- `GLITCHLAB_EXPERIMENT_WORKERS`: other machines that can run your experiments. See [the worker docs](docs/experiments/worker.md).
 - `OPENROUTER_API_KEY` and `HF_TOKEN`: only if you use OpenRouter or private datasets.
 - `GLITCHLAB_KEY_DESTINATIONS`: where any other API key is allowed to go. More on this next.
 
@@ -120,7 +137,7 @@ The URL has to match the one on the endpoint node. If you want one key to go to 
 
 Every completed run comes back with a manifest: the graph itself and a digest of it, the order the nodes ran in, and the versions of Glitchlab, Python and Glitchlings that ran it. Each node adds its timing and its outputs. Completions keep the model, the provider, the parameters and the raw response, and corrupted text keeps its input, its seed and which glitchlings got to it in what order.
 
-Runs are NOT saved to disk for you, only the completion cache is. If you want to keep a result, end the graph with a Write file node.
+Runs are NOT saved to disk for you, only the completion cache is. (Experiments are the exception, every trial and every slider drag gets kept.) If you want to keep a result, end the graph with a Write file node.
 
 ## Before you run someone else's graph
 
@@ -138,6 +155,7 @@ Backend checks, from the repo root:
 uv sync --python 3.12
 uv run ruff check .
 uv run python scripts/export_openapi.py --check
+uv run python scripts/export_experiment_schemas.py --check
 uv run pytest -q
 ```
 

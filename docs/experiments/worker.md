@@ -136,7 +136,7 @@ act should use it with its own `actor` name, and its steps are recorded beside e
 ## Checking a worker
 
 ```bash
-uv run python -m glitchlab.experiments.cli conform --worker lab
+uv run glitchlab-experiment conform --worker lab
 ```
 
 This runs a set of experiments against any configured worker and checks the guarantees above. It uses

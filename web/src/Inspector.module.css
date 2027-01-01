@@ -228,7 +228,9 @@
 .field select,
 .config-control > input,
 .config-control > textarea,
-.config-control > select {
+.config-control > select,
+.recent-text-control > input,
+.recent-text-control > select {
   width: 100%;
   padding: 9px 10px;
   color: #e7e0e9;
@@ -252,7 +254,9 @@
 .field select:focus,
 .config-control > input:focus,
 .config-control > textarea:focus,
-.config-control > select:focus {
+.config-control > select:focus,
+.recent-text-control > input:focus,
+.recent-text-control > select:focus {
   border-color: #76608b;
   box-shadow: inset 2px 0 0 #aa8ae0;
 }

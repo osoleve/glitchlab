@@ -26,6 +26,7 @@ Run the backend gates:
 ```powershell
 uv run ruff check .
 uv run python scripts/export_openapi.py --check
+uv run python scripts/export_experiment_schemas.py --check
 uv run pytest -q
 ```
 

@@ -237,83 +237,90 @@ export function VisitGrid({
       else choose([visit]);
     }
   };
+  const deep = model.layers > 12;
   const layers = Array.from({ length: model.layers }, (_, layer) => layer);
   const passes = Array.from({ length: model.passes }, (_, index) => index + 1);
   return (
-    <table ref={grid} className={cx(styles, "visit-grid")} aria-label="Layers and passes">
-      <thead>
-        <tr>
-          <td />
-          {layers.map((layer) => (
-            <th key={layer} scope="col">
-              <button
-                type="button"
-                tabIndex={-1}
-                disabled={disabled}
-                aria-label={`Every pass of layer ${layer}`}
-                onClick={() => choose(visits.filter((visit) => visit.layer === layer))}
-              >
-                {layer}
-              </button>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {passes.map((pass) => (
-          <tr key={pass}>
-            <th scope="row">
-              <button
-                type="button"
-                tabIndex={-1}
-                disabled={disabled}
-                aria-label={`Every layer on pass ${pass}`}
-                onClick={() => choose(visits.filter((visit) => visit.pass === pass))}
-              >
-                pass {pass}
-              </button>
-            </th>
-            {layers.map((layer) => {
-              const visit = { layer, pass };
-              const key = visitKey(visit);
-              if (!visits.some((item) => visitKey(item) === key)) {
-                return <td key={layer} aria-hidden="true" />;
-              }
-              const active = keys.has(key);
-              return (
-                <td key={layer}>
-                  <button
-                    type="button"
-                    data-visit={key}
-                    className={cx(
-                      styles,
-                      "visit",
-                      active && "is-chosen",
-                      model.repeated_layers.includes(layer) && "is-repeated",
-                    )}
-                    aria-pressed={active}
-                    aria-label={`Layer ${layer}, pass ${pass}`}
-                    title={`Layer ${layer}, pass ${pass}`}
-                    tabIndex={visitKey(focus ?? visit) === key ? 0 : -1}
-                    disabled={disabled || !offers(layer)}
-                    onPointerDown={(event) => press(event, visit)}
-                    onPointerEnter={() => {
-                      if (draft) {
-                        setDraft({
-                          ...draft,
-                          visits: visitsBetween(draft.start, visit, model),
-                        });
-                      }
-                    }}
-                    onKeyDown={(event) => move(event, visit)}
-                  />
-                </td>
-              );
-            })}
+    <div className={cx(styles, "visit-scroll", "nowheel")} data-deep={deep || undefined}>
+      <table
+        ref={grid}
+        className={cx(styles, "visit-grid", deep && "is-deep")}
+        aria-label="Layers and passes"
+      >
+        <thead>
+          <tr>
+            <td />
+            {layers.map((layer) => (
+              <th key={layer} scope="col">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  disabled={disabled}
+                  aria-label={`Every pass of layer ${layer}`}
+                  onClick={() => choose(visits.filter((visit) => visit.layer === layer))}
+                >
+                  {deep && layer % 4 !== 0 ? "·" : layer}
+                </button>
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {passes.map((pass) => (
+            <tr key={pass}>
+              <th scope="row">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  disabled={disabled}
+                  aria-label={`Every layer on pass ${pass}`}
+                  onClick={() => choose(visits.filter((visit) => visit.pass === pass))}
+                >
+                  pass {pass}
+                </button>
+              </th>
+              {layers.map((layer) => {
+                const visit = { layer, pass };
+                const key = visitKey(visit);
+                if (!visits.some((item) => visitKey(item) === key)) {
+                  return <td key={layer} aria-hidden="true" />;
+                }
+                const active = keys.has(key);
+                return (
+                  <td key={layer}>
+                    <button
+                      type="button"
+                      data-visit={key}
+                      className={cx(
+                        styles,
+                        "visit",
+                        active && "is-chosen",
+                        model.repeated_layers.includes(layer) && "is-repeated",
+                      )}
+                      aria-pressed={active}
+                      aria-label={`Layer ${layer}, pass ${pass}`}
+                      title={`Layer ${layer}, pass ${pass}`}
+                      tabIndex={visitKey(focus ?? visit) === key ? 0 : -1}
+                      disabled={disabled || !offers(layer)}
+                      onPointerDown={(event) => press(event, visit)}
+                      onPointerEnter={() => {
+                        if (draft) {
+                          setDraft({
+                            ...draft,
+                            visits: visitsBetween(draft.start, visit, model),
+                          });
+                        }
+                      }}
+                      onKeyDown={(event) => move(event, visit)}
+                    />
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

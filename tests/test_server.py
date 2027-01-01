@@ -355,9 +355,11 @@ async def test_checked_in_graph_templates_are_read_only(
 
     assert listed.status_code == 200
     assert {item["id"] for item in listed.json()["templates"]} == {
+        "lexical-ambiguity-patching",
         "openrouter-huggingface",
         "phased-math-worksheet",
         "prompt-corruption-ab",
+        "steering-a-word-meaning",
         "two-model-synthesis",
     }
     assert loaded.status_code == 200

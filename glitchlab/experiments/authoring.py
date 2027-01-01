@@ -55,6 +55,7 @@ class NodeContext:
     path: tuple[str, ...]
     title: str
     inventory: WorkerInventory
+    named: bool = True
 
     def origin(self) -> dict[str, Any]:
         """Return the canvas location recorded on a fragment."""
@@ -511,6 +512,11 @@ def _outcome_group(config: dict[str, Any], inputs: dict[str, Any], context: Node
     if config.get("leading_space", True):
         words = [word if word[:1].isspace() else f" {word}" for word in words]
     pieces = context.inventory.tokenize(descriptor, words)
+    origin = context.origin()
+    if not context.named:
+        # Two cards both called “Word group” are impossible to tell apart in a result.
+        shown = [word.strip() for word in words[:2]]
+        origin["title"] = ", ".join(shown) + (" …" if len(words) > 2 else "")
     return {
         "outcome": {
             "kind": "outcome",
@@ -519,7 +525,7 @@ def _outcome_group(config: dict[str, Any], inputs: dict[str, Any], context: Node
                 {"text": word, "tokens": [piece.model_dump() for piece in found]}
                 for word, found in zip(words, pieces, strict=True)
             ],
-            "origin": context.origin(),
+            "origin": origin,
         }
     }
 

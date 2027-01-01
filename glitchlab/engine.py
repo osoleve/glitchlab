@@ -932,6 +932,7 @@ class GraphEngine:
         context = NodeContext(
             path=(*self.node_path, node.id),
             title=node.title or self._definition(node.kind)["label"],
+            named=node.title not in (None, "", self._definition(node.kind)["label"]),
             inventory=self.worker_inventory,
         )
         fields = self._definition(node.kind)["fields"]

@@ -241,8 +241,12 @@ async def inspect_graph(
             outputs[node.id] = value
             result = NodeInspection(status="ready", view=_view(engine, effective, native, value))
         except (GraphRunFailure, WorkerError, OSError, KeyError, TypeError, ValueError) as exc:
+            # A card nobody has wired yet is unfinished, not wrong.
+            untouched = bool(ports) and not incoming[node.id]
             result = NodeInspection(
-                status="error", message=str(exc), view=_view(engine, effective, native, {})
+                status="incomplete" if untouched else "error",
+                message=str(exc),
+                view=_view(engine, effective, native, {}),
             )
         outcome = engine.compiled.get((node.id,))
         if outcome is not None:

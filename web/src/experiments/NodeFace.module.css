@@ -184,6 +184,10 @@
   margin-left: -2px;
 }
 
+.visit-scroll {
+  overflow-x: auto;
+}
+
 .visit-grid td,
 .visit-grid th {
   padding: 0;
@@ -241,6 +245,19 @@
 .visit:disabled {
   cursor: not-allowed;
   opacity: 0.35;
+}
+
+/* Deep models get narrower cells, and the card widens to match. */
+.visit-grid.is-deep .visit {
+  min-width: 13px;
+}
+
+.visit-grid.is-deep thead button {
+  width: 13px;
+  min-width: 13px;
+  padding: 0;
+  overflow: visible;
+  white-space: nowrap;
 }
 
 .axis-note {
