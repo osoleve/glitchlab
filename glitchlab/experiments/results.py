@@ -295,7 +295,8 @@ def aspects(bundle: ExperimentBundle) -> dict[str, str]:
     if plan.controls.self_patch:
         controls.append("self-patch")
     if plan.controls.random_direction_draws:
-        controls.append(f"{plan.controls.random_direction_draws} random edits per place")
+        draws = plan.controls.random_direction_draws
+        controls.append(f"{draws} random push{'es' if draws != 1 else ''} at each setting")
     return {
         "Model": f"{plan.model.ref} ({plan.model.checkpoint_digest[:12]})",
         "Cases": ", ".join(

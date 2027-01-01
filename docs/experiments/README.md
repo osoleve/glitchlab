@@ -27,6 +27,10 @@ export from it is marked *Simulated*.
    run it again.
 6. In **History**, tick both runs and compare them.
 
+No single square flips the answer. The best one, layer 2 on pass 2, ends almost level (7.2 for
+instruments, 7.0 for fish). Select every square, set **Several sites** on the edit to *Edit all at
+once*, and fish win, 7.9 to 6.2.
+
 **Steering a word's meaning** uses the same cards to ask something else. It learns a direction from
 three pairs of sentences, tests it at every layer and pass on sentences it has not seen, and keeps
 two more sealed for the end.

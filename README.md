@@ -97,7 +97,9 @@ Every fold has a maximum number of iterations (100 unless you change it) and giv
 
 "Mira played the bass." "Mira caught the bass." Same word, different bass, and somewhere inside the model there's a spot where that gets decided. So let's go poke it!
 
-Open **Lexical ambiguity patching** and press **Play**. You get a slider. Drag it, and the model's idea of "bass" in the first sentence slides toward the one in the second, and you can watch guitars lose to salmon as it goes. Click another square in the grid on the canvas to try a different layer.
+Open **Lexical ambiguity patching** and press **Play**. You get a slider. Drag it, and the model's idea of "bass" in the first sentence slides toward the one in the second, and you can watch the guitars sink and the trout come up to meet them. Click another square in the grid on the canvas to try a different layer.
+
+They only ever get to a tie, though. There isn't a single square that turns this bass into a fish all by itself, so can you find a way to do it? (You can. I'm not telling you here.)
 
 Then you build your own. You choose the sentences, the word, the layers, what to do to them, which answers you care about and what counts as a win, and all of that is ordinary nodes and wires. If you can't work out a good setting yourself, there's a search that'll play for you. When you like what you have, run every combination, or export it as a file that another machine can run.
 
