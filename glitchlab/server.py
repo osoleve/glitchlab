@@ -19,6 +19,8 @@ from . import __version__
 from .catalog import get_catalog
 from .config import setting
 from .engine import GraphEngine
+from .experiments.api import router as experiments_router
+from .experiments.inventory import get_inventory
 from .glitchlings_adapter import discover_glitchlings, plugin_status
 from .graphs import GraphConflictError, GraphStore, GraphTemplateStore
 from .models import (
@@ -59,6 +61,9 @@ app.add_middleware(
 )
 
 
+app.include_router(experiments_router)
+
+
 class NDJSONOpenAPIResponse(JSONResponse):
     """Teach FastAPI that each streamed line follows a JSON response model."""
 
@@ -96,7 +101,7 @@ def catalog() -> dict[str, Any]:
     workflows = engine.workflow_store.list_latest()
     return {
         "nodes": [
-            *get_catalog(options),
+            *get_catalog(options, _experiment_options()),
             *(
                 definition
                 for workflow in workflows
@@ -105,6 +110,25 @@ def catalog() -> dict[str, Any]:
         ],
         "glitchlings": discovered,
         "plugin": status,
+    }
+
+
+def _experiment_options() -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """List the models and activation points that configured workers offer now."""
+
+    models = get_inventory().models()
+    points = {point.id: point.label for model in models for point in model.points}
+    return {
+        ("checkpoint", "model"): [
+            {
+                "label": f"{model.label}{' (simulated)' if model.simulated else ''}",
+                "value": model.ref,
+            }
+            for model in models
+        ],
+        ("activation_site", "point"): [
+            {"label": label, "value": point} for point, label in points.items()
+        ],
     }
 
 

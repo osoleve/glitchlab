@@ -27,6 +27,9 @@ from .catalog import (
 )
 from .config import setting, state_directory
 from .credentials import OPENROUTER_BASE_URL, credential_for
+from .experiments.authoring import EXPERIMENT_KINDS, NodeContext, build_fragment
+from .experiments.compiler import CompileResult, compile_experiment
+from .experiments.inventory import WorkerInventory, get_inventory
 from .glitchlings_adapter import corrupt_text, plugin_status
 from .huggingface_adapter import load_huggingface_dataset
 from .models import (
@@ -299,6 +302,8 @@ class GraphEngine:
         http_client: httpx.AsyncClient | None = None,
         workflow_store: WorkflowStore | None = None,
         workflow_stack: tuple[str, ...] = (),
+        node_path: tuple[str, ...] = (),
+        worker_inventory: WorkerInventory | None = None,
     ) -> None:
         configured_workspace = setting("WORKSPACE").strip()
         self.workspace = (
@@ -316,6 +321,18 @@ class GraphEngine:
         self.definitions = definitions_by_kind()
         self.workflow_store = workflow_store or WorkflowStore(self.workspace)
         self.workflow_stack = workflow_stack
+        self.node_path = node_path
+        self._worker_inventory = worker_inventory
+        #: Full compiler results by node path, for callers that need more than the graph value.
+        self.compiled: dict[tuple[str, ...], CompileResult] = {}
+
+    @property
+    def worker_inventory(self) -> WorkerInventory:
+        """Return the experiment workers, connecting only when a graph needs one."""
+
+        if self._worker_inventory is None:
+            self._worker_inventory = get_inventory()
+        return self._worker_inventory
 
     def _definition(
         self,
@@ -769,6 +786,7 @@ class GraphEngine:
         kind: str,
         inputs: dict[str, Any],
         config: dict[str, Any],
+        node_id: str = "",
     ) -> tuple[dict[str, Any], RunResponse]:
         """Execute one immutable workflow call and return its public outputs."""
 
@@ -793,7 +811,10 @@ class GraphEngine:
             http_client=self.http_client,
             workflow_store=self.workflow_store,
             workflow_stack=(*self.workflow_stack, identity),
+            node_path=(*self.node_path, node_id),
+            worker_inventory=self._worker_inventory,
         )
+        child.compiled = self.compiled
         response = await child.run(
             workflow.graph,
             injected_inputs=dict(injected),
@@ -865,6 +886,7 @@ class GraphEngine:
                     node.kind,
                     workflow_inputs,
                     node.config,
+                    node.id,
                 )
             except GraphRunFailure as exc:
                 raise ValueError(f"Fold iteration {index} failed: {exc}") from exc
@@ -902,6 +924,27 @@ class GraphEngine:
             FOLD_COUNT_PORT: len(iterations),
         }
 
+    def _execute_experiment_node(
+        self, node: GraphNode, inputs: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Describe one part of an experiment, or compile a finished one."""
+
+        context = NodeContext(
+            path=(*self.node_path, node.id),
+            title=node.title or self._definition(node.kind)["label"],
+            inventory=self.worker_inventory,
+        )
+        fields = self._definition(node.kind)["fields"]
+        config = {**{field["name"]: field["default"] for field in fields}, **node.config}
+        if node.kind != "experiment":
+            return build_fragment(node.kind, config, inputs, context)
+        result = compile_experiment(config, inputs, context)
+        self.compiled[context.path] = result
+        errors = [issue for issue in result.report.issues if issue.severity == "error"]
+        if errors:
+            raise ValueError(errors[0].message)
+        return {"experiment": {"kind": "experiment", **result.report.model_dump(mode="json")}}
+
     async def _execute_node(
         self,
         node: GraphNode,
@@ -912,8 +955,10 @@ class GraphEngine:
         if kind.startswith(FOLD_KIND_PREFIX):
             return await self._execute_fold(node, inputs)
         if kind.startswith(WORKFLOW_KIND_PREFIX):
-            outputs, _response = await self._run_workflow(kind, inputs, config)
+            outputs, _response = await self._run_workflow(kind, inputs, config, node.id)
             return outputs
+        if kind in EXPERIMENT_KINDS:
+            return await asyncio.to_thread(self._execute_experiment_node, node, inputs)
         if kind == "loom":
             if node.state is None:
                 raise ValueError("Loom node state is missing.")

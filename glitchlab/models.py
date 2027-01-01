@@ -21,6 +21,17 @@ ValueType = Literal[
     "gaggle",
     "corruption",
     "file",
+    "checkpoint",
+    "cases",
+    "site",
+    "direction",
+    "edit",
+    "outcome",
+    "measurement",
+    "criterion",
+    "objective",
+    "constraint",
+    "experiment",
 ]
 ControlPortMode = Literal["input", "output", "passthrough"]
 FoldInputRole = Literal["accumulator", "item"]
@@ -35,6 +46,16 @@ FieldControl = Literal[
     "json",
 ]
 NodeEditor = Literal["loom"]
+NodeFace = Literal[
+    "checkpoint",
+    "cases",
+    "site",
+    "edit",
+    "words",
+    "comparison",
+    "objective",
+    "experiment",
+]
 
 
 class PortDefinition(BaseModel):
@@ -70,6 +91,11 @@ class FieldDefinition(BaseModel):
     options: list[FieldOption]
     placeholder: str
     inline: bool
+    when: dict[str, list[Any]] | None = Field(
+        default=None,
+        description="Other field values that make this one relevant. Any listed value matches.",
+        exclude_if=lambda value: value is None,
+    )
 
 
 class WorkflowReference(BaseModel):
@@ -92,6 +118,11 @@ class NodeDefinition(BaseModel):
     fields: list[FieldDefinition]
     editor: NodeEditor | None = Field(
         default=None,
+        exclude_if=lambda value: value is None,
+    )
+    face: NodeFace | None = Field(
+        default=None,
+        description="A direct-manipulation view drawn on the canvas node.",
         exclude_if=lambda value: value is None,
     )
     workflow: WorkflowReference | None = Field(

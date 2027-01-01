@@ -33,14 +33,20 @@ def check_output_path(path: Path, *, workspace: Path, cache_dir: Path) -> None:
         )
 
     state = state_directory(workspace)
-    protected = [Path(sys.prefix), state / "graphs", state / "workflows", cache_dir]
+    protected = [
+        Path(sys.prefix),
+        state / "graphs",
+        state / "workflows",
+        state / "experiments",
+        cache_dir,
+    ]
     glitchlings_source = glitchlings_source_path()
     if glitchlings_source is not None:
         protected.append(glitchlings_source)
     if any(_is_within(path, folder) for folder in protected):
         raise ValueError(
             "Write file nodes cannot change installed packages, saved graphs, saved "
-            "workflows or cached completions. Use a path in another folder."
+            "workflows, experiment records or cached completions. Use a path in another folder."
         )
 
     # Only the part a graph chooses counts: the workspace may itself sit in a hidden folder.
