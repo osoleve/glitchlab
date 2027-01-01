@@ -215,7 +215,7 @@ def test_precision_changes_results_only_by_rounding(bass, run_all) -> None:
     assert exact[-1][1].fingerprint() != rough[-1][1].fingerprint()
 
 
-def test_two_edits_at_one_site_stack_in_plan_order(bass, run_all) -> None:
+def test_two_edits_at_one_site_both_apply(bass, run_all) -> None:
     bass.node("quiet", "edit_activation", operation="attenuate", values="0.5")
     bass.wire("site.site", "quiet.site")
     bass.wire("quiet.edit", "experiment.edits")

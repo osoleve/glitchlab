@@ -422,7 +422,9 @@ def get_history(run_id: str) -> ExperimentRunHistoryResponse:
 
     library = _bench().library
     try:
-        return ExperimentRunHistoryResponse(events=library.events(run_id), **library.run_source(run_id))
+        return ExperimentRunHistoryResponse(
+            events=library.events(run_id), **library.run_source(run_id)
+        )
     except DOMAIN_ERRORS as exc:
         raise _refuse(exc) from exc
 
