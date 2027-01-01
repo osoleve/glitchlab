@@ -1,6 +1,7 @@
 import {
   Bug,
   FilePlus2,
+  FlaskConical,
   FolderOpen,
   LoaderCircle,
   Play,
@@ -21,6 +22,8 @@ interface WorkbenchTopBarProps {
   canRedo: boolean;
   canUndo: boolean;
   catalog?: CatalogResponse;
+  /** The graph holds one finished experiment, so the main button runs that. */
+  experimentReady: boolean;
   graphBusy: boolean;
   isDirty: boolean;
   graphName: string;
@@ -31,6 +34,7 @@ interface WorkbenchTopBarProps {
   onExecute: () => void;
   onGraphNameChange: (name: string) => void;
   onOpenEditSaveDialog: () => void;
+  onOpenExperiments: () => void;
   onOpenLibrary: () => void;
   onRequestSaveGraph: (saveAs: boolean) => void;
   onRequestStarterReset: () => void;
@@ -47,6 +51,7 @@ export function WorkbenchTopBar({
   canRedo,
   canUndo,
   catalog,
+  experimentReady,
   graphBusy,
   isDirty,
   graphName,
@@ -57,6 +62,7 @@ export function WorkbenchTopBar({
   onExecute,
   onGraphNameChange,
   onOpenEditSaveDialog,
+  onOpenExperiments,
   onOpenLibrary,
   onRequestSaveGraph,
   onRequestStarterReset,
@@ -144,6 +150,16 @@ export function WorkbenchTopBar({
         </button>
         <button
           type="button"
+          className={cx(styles, "secondary-button compact-action-button")}
+          onClick={onOpenExperiments}
+          disabled={running || graphBusy}
+          title="Experiment runs and recordings"
+          aria-label="Experiment runs and recordings"
+        >
+          <FlaskConical size={15} />
+        </button>
+        <button
+          type="button"
           className={cx(styles, "secondary-button")}
           onClick={onOpenLibrary}
           disabled={running || graphBusy || !catalog}
@@ -208,14 +224,14 @@ export function WorkbenchTopBar({
           className={cx(styles, "run-button")}
           onClick={onExecute}
           disabled={running || savingGraph || nodeCount === 0}
-          title="Run graph (Ctrl+Enter)"
+          title={experimentReady ? "Run every trial (Ctrl+Enter)" : "Run graph (Ctrl+Enter)"}
         >
           {running ? (
             <LoaderCircle className={cx(styles, "spin-icon")} size={16} />
           ) : (
             <Play size={16} fill="currentColor" />
           )}
-          {running ? "Running…" : "Run graph"}
+          {running ? "Running…" : experimentReady ? "Run experiment" : "Run graph"}
         </button>
       </div>
     </header>

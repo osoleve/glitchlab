@@ -645,7 +645,9 @@ export function GraphCanvas({
               ? "#e2767f"
               : category === "Models"
                 ? "#a98bf4"
-                : "#5aa9a2";
+                : category === "Experiment"
+                  ? "#e2a15c"
+                  : "#5aa9a2";
           }}
           maskColor="rgba(10, 9, 13, 0.78)"
           pannable

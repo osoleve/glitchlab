@@ -63,6 +63,7 @@ class ParameterView(BaseModel):
     label: str
     operation: str
     anchor: str
+    anchor_label: str
     sites: list[str]
     site_mode: str
     minimum: float
@@ -234,12 +235,9 @@ def _relation_sentence(a: str, b: str, goal: str, amount: float) -> str:
     return f"{a} − {b} should {GOALS[goal].format(amount=amount)}"
 
 
-def aspects(bundle: ExperimentBundle) -> dict[str, str]:
-    """Summarize each part of an experiment in a line, so two can be compared by eye."""
-
-    plan, labels = bundle.plan, _labels(bundle)
-    sites = {site.id: _site_text(site.layer_index, site.pass_number) for site in plan.sites}
-    anchors = {
+def _anchor_words(plan: ExperimentPlan) -> dict[str, str]:
+    """Name every token rule the way a person would."""
+    return {
         anchor.id: (
             "the last token"
             if anchor.rule.kind == "last_token"
@@ -249,6 +247,14 @@ def aspects(bundle: ExperimentBundle) -> dict[str, str]:
         )
         for anchor in plan.anchors
     }
+
+
+def aspects(bundle: ExperimentBundle) -> dict[str, str]:
+    """Summarize each part of an experiment in a line, so two can be compared by eye."""
+
+    plan, labels = bundle.plan, _labels(bundle)
+    sites = {site.id: _site_text(site.layer_index, site.pass_number) for site in plan.sites}
+    anchors = _anchor_words(plan)
     words = {
         "interpolate": "move toward the source",
         "add_direction": "add a direction",
@@ -363,6 +369,16 @@ def describe_experiment(
             },
         )
 
+    words = _anchor_words(plan)
+    one_point = len({site.point for site in plan.sites}) == 1
+    # Word groups follow the goals, and the goals follow their weight.
+    relations.sort(key=lambda item: -item.weight)
+    outcomes = list(
+        dict.fromkeys(
+            [name for item in relations for name in (item.a, item.b)]
+            + [item.id for item in plan.readout.outcomes]
+        )
+    )
     return ExperimentView(
         digest=bundle.digest,
         question_digest=bundle.manifest.question_digest,
@@ -375,7 +391,9 @@ def describe_experiment(
         sites=[
             SiteView(
                 id=site.id,
-                label=labels.get(site.id, _site_text(site.layer_index, site.pass_number)),
+                label=f"Layer {site.layer_index} · pass {site.pass_number}"
+                if one_point
+                else labels.get(site.id, _site_text(site.layer_index, site.pass_number)),
                 layer_index=site.layer_index,
                 pass_number=site.pass_number,
                 point=site.point,
@@ -388,6 +406,7 @@ def describe_experiment(
                 label=labels.get(item.id, item.id),
                 operation=item.operation,
                 anchor=item.anchor,
+                anchor_label=words[item.anchor],
                 sites=item.sites,
                 site_mode=item.site_mode,
                 minimum=item.minimum,
@@ -396,7 +415,7 @@ def describe_experiment(
             )
             for item in plan.parameters
         ],
-        outcomes={item.id: labels.get(item.id, item.id) for item in plan.readout.outcomes},
+        outcomes={name: labels.get(name, name) for name in outcomes},
         cases=[
             view(case)
             for case in sorted(
@@ -447,16 +466,14 @@ def trial_row(trial: Trial, receipt: Receipt | None) -> TrialRow:
 
 
 def check_controls(plan: ExperimentPlan, receipts: list[Receipt]) -> list[ControlCheck]:
-    """Ask whether conditions that should match do, and whether real edits beat random ones."""
+    """Ask whether conditions that should change nothing did."""
 
     checks = []
     tolerance = plan.numerics.control_tolerance
     groups: dict[str, list[Receipt]] = {"self_patch": [], "zero_strength": []}
-    pairs: dict[str, list[Receipt]] = defaultdict(list)
     for receipt in receipts:
         if receipt.measurements is None:
             continue
-        pairs[receipt.trial.pair].append(receipt)
         if receipt.trial.condition == "self_patch":
             groups["self_patch"].append(receipt)
         elif receipt.trial.condition == "edit" and not any(
@@ -492,47 +509,42 @@ def check_controls(plan: ExperimentPlan, receipts: list[Receipt]) -> list[Contro
                 ),
             )
         )
-    beaten = total = 0
-    margins = []
-    for found in pairs.values():
-        drawn = [item for item in found if item.trial.condition == "random_direction"]
-        if not drawn or plan.objective is None:
-            continue
-        twin = next(
-            (
-                item
-                for item in found
-                if item.trial.condition == "edit" and item.trial.settings == drawn[0].trial.settings
-            ),
-            None,
-        )
-        if twin is None or twin.score is None or twin.score.reward is None:
-            continue
-        rewards = [
-            item.score.reward
-            for item in drawn
-            if item.score is not None and item.score.reward is not None
-        ]
-        if not rewards:
-            continue
-        total += 1
-        beaten += twin.score.reward > max(rewards)
-        margins.append(twin.score.reward - max(rewards))
-    if total:
-        checks.append(
-            ControlCheck(
-                kind="random_direction",
-                passed=beaten,
-                total=total,
-                worst=min(margins),
-                ok=beaten == total,
-                message=(
-                    f"The edit beat every random edit of the same size in {beaten} of {total} "
-                    f"place{'s' if total != 1 else ''}."
-                ),
-            )
-        )
     return checks
+
+
+def compare_with_random(best: SettingSummary, rows: list[TrialRow]) -> ControlCheck | None:
+    """Ask whether the best setting does better than equally large pushes in random directions."""
+
+    drawn: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        if (
+            row.condition == "random_direction"
+            and row.reward is not None
+            and row.settings == best.settings
+        ):
+            drawn[row.case].append(row.reward)
+    real = {row.case: row.reward for row in rows if row.index in set(best.trials)}
+    margins = [
+        reward - max(drawn[case])
+        for case, reward in real.items()
+        if reward is not None and drawn.get(case)
+    ]
+    if not margins:
+        return None
+    beaten = sum(margin > 0 for margin in margins)
+    where = (
+        ("It did" if beaten else "It did not")
+        if len(margins) == 1
+        else f"It did on {beaten} of {len(margins)} cases"
+    )
+    return ControlCheck(
+        kind="random_direction",
+        passed=beaten,
+        total=len(margins),
+        worst=min(margins),
+        ok=beaten == len(margins),
+        message=f"The best edit should beat random pushes of the same size. {where}.",
+    )
 
 
 def read_results(
@@ -570,6 +582,12 @@ def read_results(
     ]
     settings.sort(key=lambda item: (not item.admissible, -item.mean_reward, item.trials[0]))
 
+    controls = check_controls(bundle.plan, receipts)
+    if settings:
+        against_random = compare_with_random(settings[0], rows)
+        if against_random:
+            controls.append(against_random)
+
     remarks = []
     searched = {row.case for row in rows}
     if run.simulated:
@@ -598,7 +616,7 @@ def read_results(
         experiment=describe_experiment(bundle, tokens),
         rows=rows,
         baselines=baselines,
-        controls=check_controls(bundle.plan, receipts),
+        controls=controls,
         settings=settings,
         remarks=remarks,
     )

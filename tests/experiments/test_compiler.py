@@ -109,8 +109,9 @@ def test_an_exported_payload_verifies_on_its_own_and_is_reproducible(bass, compi
 
     assert again == bundle
     assert again.archive() == bundle.archive()
-    assert canonical_bytes(again.plan.model_dump(mode="json", exclude_none=True)) == (
-        bundle.files["plan.json"]
+    assert (
+        canonical_bytes(again.plan.model_dump(mode="json", exclude_none=True))
+        == (bundle.files["plan.json"])
     )
 
 

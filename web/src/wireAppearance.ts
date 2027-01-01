@@ -42,7 +42,22 @@ export function wireColorForValueType(valueType: ValueType): WireColor {
     case "corruption":
       return "coral";
     case "file":
+    case "cases":
+    case "site":
       return "blue";
+    case "checkpoint":
+      return "violet";
+    case "edit":
+    case "direction":
+    case "experiment":
+      return "amber";
+    case "outcome":
+    case "measurement":
+      return "teal";
+    case "criterion":
+    case "objective":
+    case "constraint":
+      return "rose";
     default:
       return "slate";
   }

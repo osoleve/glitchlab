@@ -1010,8 +1010,8 @@ EXPERIMENT_DEFINITIONS: list[dict[str, Any]] = [
                 "random_draws",
                 "number",
                 0,
-                label="Random edits of the same size",
-                help_text="Extra trials per site that show what an arbitrary push would do.",
+                label="Random pushes to compare with",
+                help_text="Extra trials that show what an arbitrary push does at each setting.",
             ),
             _field(
                 "read_at",

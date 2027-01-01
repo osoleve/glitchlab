@@ -1,0 +1,305 @@
+{
+  "name": "Lexical ambiguity patching",
+  "nodes": [
+    {
+      "id": "model",
+      "kind": "checkpoint",
+      "title": "Toy model",
+      "config": {
+        "model": "toy-recurrent-1"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "target",
+      "kind": "text_input",
+      "title": "Target sentence",
+      "config": {
+        "text": "Mira played the bass."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 215
+      }
+    },
+    {
+      "id": "source",
+      "kind": "text_input",
+      "title": "Source sentence",
+      "config": {
+        "text": "Mira caught the bass."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 420
+      }
+    },
+    {
+      "id": "cases",
+      "kind": "freeze_cases",
+      "title": "Bass sentences",
+      "config": {
+        "split": "search",
+        "family": "bass"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 300,
+        "y": 0
+      }
+    },
+    {
+      "id": "instruments",
+      "kind": "outcome_group",
+      "title": "Instrument words",
+      "config": {
+        "words": "guitar\ndrums\npiano\nviolin",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 310,
+        "y": 255
+      }
+    },
+    {
+      "id": "fish",
+      "kind": "outcome_group",
+      "title": "Fish words",
+      "config": {
+        "words": "salmon\ntrout\ntuna\ncod",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 310,
+        "y": 455
+      }
+    },
+    {
+      "id": "site",
+      "kind": "activation_site",
+      "title": "At “bass”",
+      "config": {
+        "token": "match",
+        "match": "bass",
+        "occurrence": "last",
+        "visits": "L2P2",
+        "point": "residual_after_layer"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 0
+      }
+    },
+    {
+      "id": "gap",
+      "kind": "compare_outcomes",
+      "title": "Instrument or fish?",
+      "config": {
+        "goal": "match_source",
+        "amount": 0,
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 660,
+        "y": 290
+      }
+    },
+    {
+      "id": "price",
+      "kind": "penalty",
+      "title": "Leave other words alone",
+      "config": {
+        "quantity": "unrelated_drift",
+        "weight": 0.5
+      },
+      "control_ports": {},
+      "position": {
+        "x": 660,
+        "y": 515
+      }
+    },
+    {
+      "id": "edit",
+      "kind": "edit_activation",
+      "title": "Swap the meaning",
+      "config": {
+        "operation": "interpolate",
+        "values": "0:1:0.25",
+        "minimum": 0,
+        "maximum": 1,
+        "site_mode": "each"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 0
+      }
+    },
+    {
+      "id": "objective",
+      "kind": "objective",
+      "title": "Change only the meaning",
+      "config": {
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 310
+      }
+    },
+    {
+      "id": "experiment",
+      "kind": "experiment",
+      "title": "Which bass is it?",
+      "config": {
+        "question": "Can one layer's reading of “bass” flip an instrument into a fish?",
+        "strategy": "grid",
+        "self_patch": true,
+        "random_draws": 1,
+        "seed": 151
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1295,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "target-text-cases-target",
+      "source": "target",
+      "source_port": "text",
+      "target": "cases",
+      "target_port": "target"
+    },
+    {
+      "id": "source-text-cases-source",
+      "source": "source",
+      "source_port": "text",
+      "target": "cases",
+      "target_port": "source"
+    },
+    {
+      "id": "model-checkpoint-cases-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "cases",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-instruments-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "instruments",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-fish-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "fish",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "cases-cases-site-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "site",
+      "target_port": "cases"
+    },
+    {
+      "id": "site-site-edit-site",
+      "source": "site",
+      "source_port": "site",
+      "target": "edit",
+      "target_port": "site"
+    },
+    {
+      "id": "instruments-outcome-gap-a",
+      "source": "instruments",
+      "source_port": "outcome",
+      "target": "gap",
+      "target_port": "a"
+    },
+    {
+      "id": "fish-outcome-gap-b",
+      "source": "fish",
+      "source_port": "outcome",
+      "target": "gap",
+      "target_port": "b"
+    },
+    {
+      "id": "gap-criterion-objective-criteria",
+      "source": "gap",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "price-criterion-objective-criteria",
+      "source": "price",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "cases-cases-experiment-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "experiment",
+      "target_port": "cases"
+    },
+    {
+      "id": "edit-edit-experiment-edits",
+      "source": "edit",
+      "source_port": "edit",
+      "target": "experiment",
+      "target_port": "edits"
+    },
+    {
+      "id": "objective-objective-experiment-objective",
+      "source": "objective",
+      "source_port": "objective",
+      "target": "experiment",
+      "target_port": "objective"
+    }
+  ],
+  "presentation": {
+    "notes": [
+      {
+        "id": "note-try",
+        "text": "Press Play and drag the strength. Then click other squares in the grid at “bass” to try more layers and passes.",
+        "color": "amber",
+        "position": {
+          "x": 990,
+          "y": 515
+        },
+        "width": 270,
+        "height": 140
+      },
+      {
+        "id": "note-toy",
+        "text": "The toy model's word meanings were written by hand. Its numbers are really computed, but they say nothing about a language model.",
+        "color": "violet",
+        "position": {
+          "x": 1290,
+          "y": 345
+        },
+        "width": 290,
+        "height": 150
+      }
+    ]
+  }
+}

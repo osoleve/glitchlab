@@ -49,6 +49,10 @@
   --accent: var(--thread-flow);
 }
 
+.workflow-node.category-experiment {
+  --accent: var(--thread-experiment);
+}
+
 .workflow-node.category-inspect {
   --accent: var(--thread-inspect);
 }
@@ -660,4 +664,81 @@
   50% {
     opacity: 0.35;
   }
+}
+
+/* Experiment cards grow with what they show, so their ports sit in normal flow. */
+.workflow-node.has-face {
+  display: flex;
+  width: 256px;
+  height: auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.workflow-node.has-face.face-site {
+  width: 304px;
+}
+
+.workflow-node.has-face.face-cases,
+.workflow-node.has-face.face-experiment {
+  width: 288px;
+}
+
+:global(.react-flow__node)[style*="height"] .workflow-node.has-face {
+  height: auto;
+  min-height: 100%;
+}
+
+.has-face .node-ports {
+  display: flex;
+  margin: auto -14px 0 -16px;
+  padding-top: 8px;
+}
+
+.has-face .node-inputs,
+.has-face .node-outputs {
+  position: static;
+  flex: 1 1 50%;
+  justify-content: flex-end;
+}
+
+.has-face .node-port em {
+  display: none;
+}
+
+.has-face .node-port {
+  height: 24px;
+  min-height: 24px;
+  flex-basis: 24px;
+  font-size: 10px;
+}
+
+.has-face .node-inline-fields {
+  height: auto;
+}
+
+.has-face .node-inline-field > span {
+  font-family: inherit;
+  font-size: 9.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.has-face .node-inline-field input:not([type="checkbox"]),
+.has-face .node-inline-field select {
+  height: 26px;
+  font-family: inherit;
+  font-size: 10.5px;
+}
+
+.has-face .node-inline-fields:has(select) {
+  grid-template-columns: 3fr 3fr 2fr;
+}
+
+.has-face .node-inline-field:has(select) {
+  grid-column: span 2;
+}
+
+.has-face .node-inline-field:has(select):not(:has(+ :not(.is-wide))) {
+  grid-column: 1 / -1;
 }

@@ -2314,6 +2314,8 @@ export interface components {
         ParameterView: {
             /** Anchor */
             anchor: string;
+            /** Anchor Label */
+            anchor_label: string;
             /** Id */
             id: string;
             /** Label */

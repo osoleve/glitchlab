@@ -26,5 +26,7 @@
   --thread-file: #c7a060;
   --thread-inspect: #82b779;
   --thread-workflow: #cf80bd;
+  --thread-experiment: #e2a15c;
+  --focus: #f4e6c8;
   --mono: "Cascadia Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 }

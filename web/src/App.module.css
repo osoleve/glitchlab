@@ -779,6 +779,10 @@
   --accent: var(--thread-file);
 }
 
+.category-experiment {
+  --accent: var(--thread-experiment);
+}
+
 .category-inspect {
   --accent: var(--thread-inspect);
 }

@@ -105,12 +105,21 @@ def test_attenuation_and_together_edits(bass, run_all) -> None:
 def test_random_controls_travel_the_same_distance(bass, run_all) -> None:
     bass.config("experiment")["random_draws"] = 3
     _, results = run_all(bass)
-    real = results[4][1].measurements.quantities["edit_norm"]
-    drawn = [item for trial, item in results if trial.condition == "random_direction"]
-    assert len(drawn) == 3
-    for outcome in drawn:
-        assert outcome.measurements.quantities["edit_norm"] == pytest.approx(real, rel=1e-9)
-    assert len({outcome.fingerprint() for outcome in drawn}) == 3
+    norms = {
+        next(iter(trial.settings.values())).value: item.measurements.quantities["edit_norm"]
+        for trial, item in results
+        if trial.condition == "edit"
+    }
+    drawn = [(trial, item) for trial, item in results if trial.condition == "random_direction"]
+    # Three draws at each strength that moves anything, and none at zero.
+    assert (
+        sorted(next(iter(trial.settings.values())).value for trial, _ in drawn)
+        == [0.5] * 3 + [1] * 3
+    )
+    for trial, outcome in drawn:
+        expected = norms[next(iter(trial.settings.values())).value]
+        assert outcome.measurements.quantities["edit_norm"] == pytest.approx(expected, rel=1e-9)
+    assert len({outcome.fingerprint() for _, outcome in drawn}) == 6
 
 
 def steering(bass) -> None:

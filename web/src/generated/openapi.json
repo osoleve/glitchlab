@@ -3694,6 +3694,10 @@
             "title": "Anchor",
             "type": "string"
           },
+          "anchor_label": {
+            "title": "Anchor Label",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -3738,6 +3742,7 @@
           "label",
           "operation",
           "anchor",
+          "anchor_label",
           "sites",
           "site_mode",
           "minimum",

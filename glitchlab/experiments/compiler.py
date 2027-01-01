@@ -413,7 +413,7 @@ class _Compiler:
                 "info",
                 "held_out_sealed",
                 f"{len(held_out)} held-out case{'s stay' if len(held_out) != 1 else ' stays'} "
-                "sealed during runs and play. Use Evaluate in Play to test one frozen setting.",
+                "sealed during runs and play. Play can test one frozen setting on them.",
             )
         if not self.outcomes:
             self.note(
@@ -661,7 +661,7 @@ class _Compiler:
                 " + ".join(sorted(self.labels[item] for item in group)) for group in groups
             )
             self.note(
-                "warning",
+                "info",
                 "unmeasured_relationship",
                 f"Nothing in the objective connects these: {names}. They can drift apart "
                 "without costing any reward.",
@@ -803,7 +803,7 @@ class _Compiler:
             settings_count = sum(len(values) for values in strategy.values.values())
         else:
             settings_count = math.prod(len(values) for values in strategy.values.values())
-        per_place = settings_count + controls.self_patch + controls.random_direction_draws
+        per_place = settings_count * (1 + controls.random_direction_draws) + controls.self_patch
         combinations = math.prod(
             1 if item.site_mode == "together" else len(item.sites) for item in parameters
         )
@@ -846,7 +846,7 @@ class _Compiler:
 
         chosen = settings() if parameters else []
         strongest = {item.id: max((row[item.id] for row in chosen), key=abs) for item in parameters}
-        draws = controls.random_direction_draws if any(strongest.values()) else 0
+        moving = [row for row in chosen if any(row.values())]
         trials: list[Trial] = []
 
         def add(case: str, condition: str, **extra: Any) -> None:
@@ -868,11 +868,12 @@ class _Compiler:
                     add(case, "self_patch", settings=at(place, strongest), pair=pair)
                 for row in chosen:
                     add(case, "edit", settings=at(place, row), pair=pair)
-                for draw in range(draws):
+                # One draw keeps its direction at every strength, so it traces a curve of its own.
+                for row, draw in itertools.product(moving, range(controls.random_direction_draws)):
                     add(
                         case,
                         "random_direction",
-                        settings=at(place, strongest),
+                        settings=at(place, row),
                         pair=pair,
                         draw=draw,
                         seed=derived_seed(strategy.seed, f"random/{pair}/{draw}"),

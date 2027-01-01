@@ -508,9 +508,7 @@ def test_http_problems_are_readable(client) -> None:
 
 
 def test_an_experiment_is_an_ordinary_graph_too(client) -> None:
-    response = client.post(
-        "/api/runs", json={"graph": bass_graph().spec().model_dump(mode="json")}
-    )
+    response = client.post("/api/runs", json={"graph": bass_graph().spec().model_dump(mode="json")})
     assert response.status_code == 200, response.text
     value = response.json()["terminal_outputs"]["experiment"]["experiment"]
     assert value["ok"] and value["trial_count"] == 5

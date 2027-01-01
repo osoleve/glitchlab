@@ -1,0 +1,226 @@
+.chart {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+}
+
+.chart figcaption strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legend i.is-muted {
+  background: #5d5565;
+}
+
+.plot {
+  position: relative;
+  border-radius: 4px;
+  cursor: crosshair;
+  outline: 0;
+}
+
+.plot:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.plot text {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  stroke: #28222d;
+}
+
+.zero {
+  stroke: #544b5b;
+}
+
+.reference {
+  stroke: var(--text-soft);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.5;
+}
+
+.crosshair {
+  stroke: #7b7183;
+}
+
+.line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.is-context .line {
+  stroke: #4d4555;
+  stroke-width: 1.5;
+}
+
+.band {
+  opacity: 0.12;
+}
+
+.plot circle {
+  stroke: var(--bench-surface, #141117);
+  stroke-width: 2;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 130px;
+  max-width: 260px;
+  padding: 8px 10px;
+  pointer-events: none;
+  background: #241e29;
+  border: 1px solid #4a4052;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.tooltip small {
+  color: var(--muted);
+}
+
+.tooltip p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+
+.tooltip i {
+  width: 12px;
+  height: 3px;
+  align-self: center;
+  border-radius: 2px;
+}
+
+.tooltip b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip em {
+  width: 100%;
+  padding-left: 18px;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale i {
+  width: 90px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.heat-scroll {
+  overflow-x: auto;
+}
+
+.heat-scroll small {
+  display: block;
+  margin: 2px 0 0 54px;
+  color: var(--muted);
+}
+
+.heat {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.heat th {
+  padding: 2px 6px 2px 0;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.heat td {
+  padding: 0;
+}
+
+.heat button {
+  min-width: 48px;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.heat button.is-missing {
+  color: var(--muted);
+  background: #1c1820;
+}
+
+.heat button:hover {
+  filter: brightness(1.18);
+}
+
+.heat button[aria-pressed="true"] {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.heat button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
