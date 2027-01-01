@@ -189,7 +189,7 @@ def resolve_rule(rule: AnchorRule, pieces: list[TokenPiece], text: str) -> int:
     assert rule.text is not None and rule.occurrence is not None
     starts = [match.start() for match in re.finditer(re.escape(rule.text), text)]
     if not starts:
-        raise FragmentError(f"“{rule.text}” does not appear in “{text}”.")
+        raise FragmentError(f"“{text}” does not contain “{rule.text}”.")
     position = rule.occurrence if rule.occurrence < 0 else rule.occurrence - 1
     try:
         start = starts[position]

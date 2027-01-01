@@ -39,6 +39,8 @@ export default defineConfig({
       env: {
         ...process.env,
         GLITCHLAB_WORKSPACE: join(tmpdir(), `glitchlab-playwright-${process.pid}`),
+        // Slow the simulated worker a little, so a test can stop it partway through.
+        GLITCHLAB_TOY_LATENCY_MS: "4",
       },
       url: `${backendUrl}/api/health`,
       reuseExistingServer: false,

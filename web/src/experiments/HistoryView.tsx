@@ -12,7 +12,6 @@ import { STATUS_LABELS, shortTime } from "./words";
 
 function Comparison({ comparison }: { comparison: RunComparison }) {
   const { left, right } = comparison;
-  const changed = comparison.matched.filter((item) => !item.identical);
   return (
     <section className={cx(styles, "comparison")} aria-label="Comparison">
       <h3>
@@ -24,12 +23,7 @@ function Comparison({ comparison }: { comparison: RunComparison }) {
           : comparison.same_question
             ? "They ask the same question in different ways."
             : "They ask different questions."}{" "}
-        {comparison.matched.length.toLocaleString("en-US")} trials match
-        {comparison.matched.length > 0 &&
-          (changed.length === 0
-            ? ", all identical"
-            : `, and ${changed.length} gave different scores, by up to ${compact(comparison.largest_difference)}`)}
-        .
+        {comparison.matched.length.toLocaleString("en-US")} trials match.
       </p>
       {comparison.remarks.map((remark) => (
         <Notice key={remark}>{remark}</Notice>
@@ -136,9 +130,9 @@ export function HistoryView({
     } catch (reason) {
       const details = reason instanceof api.ExperimentError ? reason.details : [];
       setError(
-        [reason instanceof Error ? reason.message : String(reason), ...details.slice(0, 3)].join(
-          " ",
-        ),
+        [...new Set([reason instanceof Error ? reason.message : String(reason), ...details])]
+          .slice(0, 4)
+          .join(" "),
       );
     }
   };
@@ -245,19 +239,25 @@ export function HistoryView({
                   <td>
                     {run.worker_label} {run.simulated && <SimulatedBadge />}
                   </td>
-                  <td className={cx(styles, "row-actions")}>
-                    {run.has_graph && (
-                      <button
-                        type="button"
-                        title="Open the graph that made this run in a new tab"
-                        onClick={() => void fork(run)}
+                  <td>
+                    <div className={cx(styles, "row-actions")}>
+                      {run.has_graph && (
+                        <button
+                          type="button"
+                          title="Open the graph that made this run in a new tab"
+                          onClick={() => void fork(run)}
+                        >
+                          <GitFork size={13} /> Open graph
+                        </button>
+                      )}
+                      <a
+                        href={api.runArchiveUrl(run.id)}
+                        download
+                        aria-label={`Export ${run.title}`}
                       >
-                        <GitFork size={13} /> Open graph
-                      </button>
-                    )}
-                    <a href={api.runArchiveUrl(run.id)} download aria-label={`Export ${run.title}`}>
-                      <Download size={13} />
-                    </a>
+                        <Download size={13} />
+                      </a>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -8,7 +8,7 @@ import {
   Play,
   Zap,
 } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { moduleClassNames as cx } from "../moduleClassNames";
 import type { WorkflowNodeData } from "../types";
 import styles from "./NodeFace.module.css";
@@ -172,9 +172,10 @@ export function VisitGrid({
 }) {
   const visits = modelVisits(model);
   const [focus, setFocus] = useState(() => chosen[0] ?? visits[0]);
-  const drag = useRef<{ start: Visit; kept: Visit[] } | undefined>(undefined);
+  // A drag is previewed here and written once, so it undoes in one step.
+  const [draft, setDraft] = useState<{ start: Visit; visits: Visit[] }>();
   const grid = useRef<HTMLTableElement>(null);
-  const keys = new Set(chosen.map(visitKey));
+  const keys = new Set((draft?.visits ?? chosen).map(visitKey));
   const offers = (layer: number) =>
     model.sites.find((site) => site.layer_index === layer)?.points.includes(point) ?? false;
   const choose = (next: Visit[]) => {
@@ -193,10 +194,25 @@ export function VisitGrid({
       toggle(visit);
       return;
     }
-    drag.current = { start: visit, kept: [] };
-    window.addEventListener("pointerup", () => (drag.current = undefined), { once: true });
-    choose([visit]);
+    setDraft({ start: visit, visits: [visit] });
   };
+  const settle = useRef<(keep: boolean) => void>(undefined);
+  settle.current = (keep) => {
+    if (keep && draft) choose(draft.visits);
+    setDraft(undefined);
+  };
+  const dragging = draft !== undefined;
+  useEffect(() => {
+    if (!dragging) return;
+    const finish = () => settle.current?.(true);
+    const abandon = () => settle.current?.(false);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", abandon);
+    return () => {
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", abandon);
+    };
+  }, [dragging]);
   const move = (event: KeyboardEvent, visit: Visit) => {
     const step = {
       ArrowLeft: [-1, 0],
@@ -282,7 +298,12 @@ export function VisitGrid({
                     disabled={disabled || !offers(layer)}
                     onPointerDown={(event) => press(event, visit)}
                     onPointerEnter={() => {
-                      if (drag.current) choose(visitsBetween(drag.current.start, visit, model));
+                      if (draft) {
+                        setDraft({
+                          ...draft,
+                          visits: visitsBetween(draft.start, visit, model),
+                        });
+                      }
                     }}
                     onKeyDown={(event) => move(event, visit)}
                   />
