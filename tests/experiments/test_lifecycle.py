@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from glitchlab.experiments import inventory
 from glitchlab.experiments.bench import Bench, SearchRequest, get_bench
 from glitchlab.experiments.canonical import sha256_hex
 from glitchlab.experiments.inventory import (
@@ -50,6 +51,21 @@ def test_concurrent_first_requests_share_one_bench(tmp_path, monkeypatch):
         requests = [pool.submit(first_request) for _ in range(start.parties)]
         benches = [request.result() for request in requests]
     assert all(bench is benches[0] for bench in benches)
+
+
+def test_concurrent_first_requests_share_one_inventory():
+    """A second inventory would start a second copy of every worker process."""
+
+    inventory._shared_inventory.cache_clear()
+    start = threading.Barrier(8)
+
+    def first_request(_):
+        start.wait(timeout=10)
+        return inventory.get_inventory()
+
+    with ThreadPoolExecutor(max_workers=start.parties) as pool:
+        found = list(pool.map(first_request, range(start.parties)))
+    assert all(item is found[0] for item in found)
 
 
 class CuttableTransport(LocalTransport):

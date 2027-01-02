@@ -290,8 +290,17 @@ def configured_transports() -> list[WorkerTransport]:
     return transports
 
 
+# Two inventories would each start their own copy of every worker process.
+_inventory_lock = threading.Lock()
+
+
 @lru_cache(maxsize=1)
+def _shared_inventory() -> WorkerInventory:
+    return WorkerInventory(configured_transports())
+
+
 def get_inventory() -> WorkerInventory:
     """Return the shared inventory for this server."""
 
-    return WorkerInventory(configured_transports())
+    with _inventory_lock:
+        return _shared_inventory()
