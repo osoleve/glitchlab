@@ -7,6 +7,7 @@ import logging
 import math
 import threading
 import uuid
+from collections import OrderedDict
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
@@ -131,6 +132,8 @@ class Bench:
         self._stopping: set[str] = set()
         self._lock = threading.Lock()
         self._session_locks: dict[str, threading.Lock] = {}
+        # Sessions open on each worker, the most idle first.
+        self._seated: dict[str, OrderedDict[str, None]] = {}
         self._updates: dict[str, int] = {}
         self._bundles: dict[str, ExperimentBundle] = {}
 
@@ -402,21 +405,53 @@ class Bench:
         session = self.library.session(session_id)
         worker = self.inventory.get(session.worker)
         self._prepare(worker, self.library.bundle(session.experiment_digest))
-        worker.request(
-            {
-                "type": "open_session",
-                "session_id": session_id,
-                "experiment_digest": session.experiment_digest,
-                "mode": session.mode,
-            }
-        )
+        self._seat(worker, session_id, session.experiment_digest, session.mode)
+
+    def _seat(self, worker: WorkerTransport, session_id: str, digest: str, mode: str) -> None:
+        """Open a session on a worker, giving up this bench's most idle one if it is full.
+
+        A session given up is not lost. Its record is here, and its next step opens it again.
+        """
+
+        request = {
+            "type": "open_session",
+            "session_id": session_id,
+            "experiment_digest": digest,
+            "mode": mode,
+        }
+        while True:
+            try:
+                worker.request(request)
+                break
+            except WorkerError as exc:
+                with self._lock:
+                    seated = self._seated.setdefault(worker.name, OrderedDict())
+                    idle = next((name for name in seated if name != session_id), None)
+                    if exc.code != "busy" or idle is None:
+                        raise
+                    del seated[idle]
+                worker.request({"type": "close_session", "session_id": idle})
+        self._used(worker, session_id)
+
+    def _used(self, worker: WorkerTransport, session_id: str) -> None:
+        with self._lock:
+            seated = self._seated.setdefault(worker.name, OrderedDict())
+            seated[session_id] = None
+            seated.move_to_end(session_id)
+
+    def _unseat(self, worker: WorkerTransport, session_id: str) -> None:
+        with self._lock:
+            self._seated.get(worker.name, {}).pop(session_id, None)
+        worker.request({"type": "close_session", "session_id": session_id})
 
     def _ask(self, session_id: str, worker: WorkerTransport, message: dict[str, Any]) -> Any:
         """Send one step, reopening the session once if the worker has lost it."""
 
         request = {"type": "step", "session_id": session_id, **message}
         try:
-            return worker.request(request)
+            reply = worker.request(request)
+            self._used(worker, session_id)
+            return reply
         except WorkerUnreachableError:
             pass
         except WorkerError as exc:
@@ -429,9 +464,7 @@ class Bench:
         """Release a worker's resident state. The record stays."""
 
         session = self.library.session(session_id)
-        self.inventory.get(session.worker).request(
-            {"type": "close_session", "session_id": session_id}
-        )
+        self._unseat(self.inventory.get(session.worker), session_id)
 
     def step(
         self,
@@ -586,14 +619,7 @@ class Bench:
         bundle = self.library.bundle(session.experiment_digest)
         self._prepare(worker, bundle)
         name = f"replay-{uuid.uuid4().hex[:16]}"
-        worker.request(
-            {
-                "type": "open_session",
-                "session_id": name,
-                "experiment_digest": bundle.digest,
-                "mode": session.mode,
-            }
-        )
+        self._seat(worker, name, bundle.digest, session.mode)
         checks = []
         try:
             for index, record in enumerate(self.steps(session_id), 1):
@@ -601,6 +627,7 @@ class Bench:
                     again = worker.request(
                         {"type": "step", "session_id": name, "update": index, **record.action}
                     )
+                    self._used(worker, name)
                 except WorkerUnreachableError:
                     raise
                 except WorkerError as exc:
@@ -625,7 +652,7 @@ class Bench:
                     )
                 )
         finally:
-            worker.request({"type": "close_session", "session_id": name})
+            self._unseat(worker, name)
         return checks
 
     def evaluate(
@@ -643,29 +670,31 @@ class Bench:
             raise ValueError("This experiment has no held-out cases.")
         session_id = self.open_session(bundle, worker, mode="evaluate", parent=parent)
         results = []
-        for case in held_out:
-            record = self.step(session_id, case, settings, actor="evaluation")
-            if record.observation is None:
-                raise ValueError(record.error or "A held-out case could not be evaluated.")
-            control = self.step(
-                session_id,
-                case,
-                settings,
-                actor="evaluation",
-                condition="random_direction",
-                seed=derived_seed(bundle.plan.strategy.seed, f"evaluate/{case}"),
-            )
-            assert record.verdict is not None
-            results.append(
-                EvaluatedCase(
-                    case=case,
-                    observation=record.observation,
-                    verdict=record.verdict,
-                    random_verdict=control.verdict,
-                    random_reward=control.verdict.reward if control.verdict else None,
+        try:
+            for case in held_out:
+                record = self.step(session_id, case, settings, actor="evaluation")
+                if record.observation is None:
+                    raise ValueError(record.error or "A held-out case could not be evaluated.")
+                control = self.step(
+                    session_id,
+                    case,
+                    settings,
+                    actor="evaluation",
+                    condition="random_direction",
+                    seed=derived_seed(bundle.plan.strategy.seed, f"evaluate/{case}"),
                 )
-            )
-        self.close_session(session_id)
+                assert record.verdict is not None
+                results.append(
+                    EvaluatedCase(
+                        case=case,
+                        observation=record.observation,
+                        verdict=record.verdict,
+                        random_verdict=control.verdict,
+                        random_reward=control.verdict.reward if control.verdict else None,
+                    )
+                )
+        finally:
+            self.close_session(session_id)
         return Evaluation(
             session_id=session_id,
             settings=settings,

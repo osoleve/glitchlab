@@ -582,3 +582,17 @@ def test_experiment_parts_work_inside_saved_workflows(client) -> None:
     )
     assert nested.status_code == 200, nested.text
     assert nested.json()["report"]["experiment_digest"] == flat["report"]["experiment_digest"]
+
+
+def test_opening_play_again_and_again_never_fills_the_worker(bass, compile_bundle, bench) -> None:
+    bundle = compile_bundle(bass)
+    full = settings_of(bundle, 1)
+    sessions = [bench.open_session(bundle, "first") for _ in range(12)]
+    first = bench.step(sessions[-1], bundle.cases[0].id, full)
+    assert first.error is None and first.verdict.status == "verified"
+    # The very first session gave up its place. Using it again takes the place back.
+    again = bench.step(sessions[0], bundle.cases[0].id, full)
+    assert again.error is None
+    assert again.observation.result_sha256 == first.observation.result_sha256
+    replayed = bench.replay(sessions[-1])
+    assert [item.identical for item in replayed] == [True]
