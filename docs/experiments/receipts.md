@@ -152,6 +152,9 @@ array already committed stays, and nothing is dropped to make room.
 A worker's own memory is separate. If it cannot hold more arrays until some are fetched, it ends `execute`
 early with what it has, or answers `evidence_full` if it could do nothing. Glitchlab fetches and asks again.
 
+If a worker dies between sending a receipt and handing over its arrays, the receipt is kept and the run says how
+many arrays never arrived. Scores do not depend on them. Run the experiment again to get them.
+
 ## Checking the reward
 
 Glitchlab works out every reward again from `measurements`, for batches, live steps, searches, held-out

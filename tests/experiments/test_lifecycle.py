@@ -287,6 +287,36 @@ def test_a_worker_replaced_between_requests_interrupts_and_can_be_resumed(
     assert (run.status, run.committed) == ("completed", len(bundle.trials))
 
 
+def test_arrays_lost_with_their_worker_are_reported(bass, compile_bundle, tmp_path) -> None:
+    """The receipt is safe, but nobody may think that its arrays are too."""
+
+    bass.config("experiment")["retention"] = "vectors"
+    bundle = compile_bundle(bass)
+
+    class Dying(LocalTransport):
+        alive = True
+
+        def stream(self, message):
+            if message["type"] == "fetch" and self.alive:
+                self.alive = False
+                raise WorkerUnreachableError("The worker stopped.")
+            return super().stream(message)
+
+    worker = Dying("first", WorkerService(ToyEngine()))
+    bench = Bench(ExperimentLibrary(tmp_path), WorkerInventory([worker]))
+    run_id = bench.start(bundle, "first")
+    run = finish(bench, run_id)
+    # The untouched trial keeps no arrays, so the next one is the first to lose any.
+    first = bench.library.receipt(run_id, 1)
+    lost = [item for item in first.evidence if not bench.library.has_evidence(item.sha256)]
+    assert (run.status, run.committed) == ("interrupted", 2), run
+    assert lost and run.evidence_missing == len(lost)
+    bench.resume(run_id)
+    run = finish(bench, run_id)
+    assert (run.status, run.committed) == ("completed", len(bundle.trials))
+    assert run.evidence_missing == len(lost)
+
+
 # --- live play -------------------------------------------------------------------------
 
 

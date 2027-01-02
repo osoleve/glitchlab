@@ -368,14 +368,17 @@ class Bench:
             return
         if recovered:
             self.library.add_event(run_id, "recovered", {"trial": receipt.trial.index})
+        gone: WorkerUnreachableError | None = None
         for reference in receipt.evidence:
             if self.library.has_evidence(reference.sha256):
                 continue
             try:
+                if gone:
+                    raise gone
                 reply = worker.request({"type": "fetch", "sha256": reference.sha256})
-            except WorkerUnreachableError:
-                raise
             except WorkerError as exc:
+                if isinstance(exc, WorkerUnreachableError):
+                    gone = exc
                 self.library.add_event(
                     run_id,
                     "evidence_missing",
@@ -386,6 +389,8 @@ class Bench:
                 reference.sha256, base64.b64decode(reply.data_base64, validate=True)
             )
         record_doubts(self.library, bundle, receipt)
+        if gone:
+            raise gone
 
     # --- live sessions ---------------------------------------------------------------
 
