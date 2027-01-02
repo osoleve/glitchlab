@@ -718,6 +718,11 @@ def _fingerprint(settings: dict[str, ParameterSetting]) -> str:
     return repr(sorted((name, item.value, tuple(item.sites)) for name, item in settings.items()))
 
 
+# lru_cache can run its factory more than once on concurrent misses. Serialize
+# lookup and creation so the first requests share one ledger owner and sessions.
+_bench_lock = threading.Lock()
+
+
 @lru_cache(maxsize=8)
 def _bench_for(root: Path) -> Bench:
     return Bench(ExperimentLibrary(root), get_inventory())
@@ -726,4 +731,6 @@ def _bench_for(root: Path) -> Bench:
 def get_bench(workspace: Path) -> Bench:
     """Return the shared bench for a workspace's state folder."""
 
-    return _bench_for(state_directory(workspace) / "experiments")
+    root = state_directory(workspace) / "experiments"
+    with _bench_lock:
+        return _bench_for(root)

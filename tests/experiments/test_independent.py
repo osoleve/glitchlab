@@ -499,7 +499,7 @@ def test_canonical_json_agrees() -> None:
 
 def test_the_documented_digests_are_the_real_ones() -> None:
     model = ToyEngine().models()[0]
-    page = (Path(__file__).parents[2] / "docs/experiments/toy-model.md").read_text()
+    page = (Path(__file__).parents[2] / "docs/experiments/toy-model.md").read_text(encoding="utf-8")
     assert model.checkpoint_digest == sha256_hex(independent.json_text(independent.TOY).encode())
     assert model.checkpoint_digest in page and model.tokenizer_digest in page
 

@@ -1,7 +1,7 @@
 """The narrow numerical interface a model runtime implements to host experiments.
 
 ``TrialRunner`` turns a plan into calls on this interface, and ``WorkerService`` speaks the
-wire protocol around it. A hardware runtime can implement these five methods and reuse both,
+wire protocol around it. A hardware runtime can implement these four methods and reuse both,
 or implement the documented protocol from scratch.
 """
 

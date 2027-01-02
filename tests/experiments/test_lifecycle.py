@@ -7,12 +7,13 @@ import json
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from glitchlab.experiments.bench import Bench, SearchRequest
+from glitchlab.experiments.bench import Bench, SearchRequest, get_bench
 from glitchlab.experiments.canonical import sha256_hex
 from glitchlab.experiments.inventory import (
     LocalTransport,
@@ -35,6 +36,20 @@ from glitchlab.experiments.toy_engine import ToyEngine
 from glitchlab.experiments.worker import WorkerService
 
 from .conftest import add_held_out, bass_graph
+
+
+def test_concurrent_first_requests_share_one_bench(tmp_path, monkeypatch):
+    monkeypatch.setenv("GLITCHLAB_STATE_DIR", str(tmp_path))
+    start = threading.Barrier(8)
+
+    def first_request():
+        start.wait(timeout=10)
+        return get_bench(tmp_path)
+
+    with ThreadPoolExecutor(max_workers=start.parties) as pool:
+        requests = [pool.submit(first_request) for _ in range(start.parties)]
+        benches = [request.result() for request in requests]
+    assert all(bench is benches[0] for bench in benches)
 
 
 class CuttableTransport(LocalTransport):

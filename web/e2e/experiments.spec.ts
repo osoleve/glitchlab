@@ -129,6 +129,8 @@ test("the same cards ask a new question without new code", async ({ page }) => {
 });
 
 test("a run can be stopped, resumed, read, exported, and compared", async ({ page }) => {
+  // Two sequential 327-trial runs each have a 20s limit, plus export and verification.
+  test.setTimeout(60_000);
   const errors = watchPageErrors(page);
   await openExample(page, "Steering a word");
   await page.getByRole("button", { name: "Run experiment" }).click();
