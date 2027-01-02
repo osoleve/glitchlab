@@ -400,7 +400,11 @@ class WorkerDescription(Strict):
 
 
 class AppliedEdit(Strict):
-    """What was actually changed at one site."""
+    """What was actually changed at one site.
+
+    An edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the
+    state that arrived as both its before and its after.
+    """
 
     parameter: str
     site: str
@@ -516,6 +520,11 @@ class Receipt(Strict):
     """The committed outcome of one attempt at one trial."""
 
     format_version: Literal[1] = FORMAT_VERSION
+    identity_version: Literal[1, 2] | None = Field(
+        default=None,
+        description="Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. "
+        "Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.",
+    )
     run_id: str
     experiment_digest: Digest
     trial_key: Digest
@@ -716,31 +725,45 @@ class TrialCommittedReply(Message):
 
 
 class ExecutedReply(Message):
-    """Last reply to ``execute``."""
+    """Last reply to ``execute``. Nothing more will be computed for this request.
+
+    ``committed`` can be lower than asked when a cancel took effect, or when the worker needs its
+    arrays collected before it can hold more.
+    """
 
     type: Literal["executed"] = "executed"
     run_id: str
     committed: int
-    cancelled: bool = False
+    cancelled: bool = Field(
+        default=False, description="A cancel has finished taking effect on this request."
+    )
 
 
 class StatusReply(Message):
-    """Reply to ``status``."""
+    """Reply to ``status``, which answers even while a trial is computing."""
 
     type: Literal["status"] = "status"
     run_id: str
     known: bool
+    state: Literal["unknown", "idle", "queued", "running", "cancelling"] = Field(
+        default="unknown",
+        description="Cancelling lasts from the acknowledgement until the last request has ended.",
+    )
     last_sequence: int
     committed: dict[str, str] = Field(description="Trial key to result digest.")
     receipts: list[Receipt] = Field(description="Committed after the acknowledged sequence.")
 
 
 class CancelledReply(Message):
-    """Reply to ``cancel``."""
+    """Reply to ``cancel``: the request was heard. It is not proof that anything has stopped."""
 
     type: Literal["cancelled"] = "cancelled"
     run_id: str
     last_committed: str | None = None
+    pending: bool = Field(
+        default=False,
+        description="Work was queued or running. It has ended once its ``executed`` reply arrives.",
+    )
 
 
 class FetchedReply(Message):
@@ -772,6 +795,11 @@ class ObservationReply(Message):
     edits: list[AppliedEdit]
     measurements: Measurements
     score: ScoreCard
+    identity_version: Literal[1, 2] | None = None
+    evidence: list[EvidenceReference] | None = Field(
+        default=None,
+        description="Arrays the digest covers. Absent only in steps recorded before it was added.",
+    )
     result_sha256: Digest
     duration_ms: float
 

@@ -6,7 +6,7 @@ import json
 import os
 import sqlite3
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,9 +16,21 @@ from pydantic import BaseModel
 
 from .bundle import ExperimentBundle, read_archive, verify_files
 from .canonical import canonical_json, sha256_hex
+from .evidence import returned_bytes
 from .schema import Receipt, plain
 
-RunStatus = Literal["queued", "running", "completed", "interrupted", "stopped", "failed"]
+RunStatus = Literal[
+    "queued",
+    "running",
+    "stopping",
+    "completed",
+    "interrupted",
+    "stopped",
+    "over_evidence_limit",
+    "failed",
+]
+#: A run in one of these has something driving it.
+LIVE_STATUSES = frozenset({"queued", "running", "stopping"})
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS experiments (
     digest TEXT PRIMARY KEY, question_digest TEXT NOT NULL, title TEXT NOT NULL,
@@ -54,7 +66,27 @@ CREATE TABLE IF NOT EXISTS steps (
     actor TEXT NOT NULL, action TEXT NOT NULL, observation TEXT, error TEXT,
     PRIMARY KEY (session_id, step)
 );
+CREATE TABLE IF NOT EXISTS disputes (
+    run_id TEXT NOT NULL, trial_key TEXT NOT NULL, kind TEXT NOT NULL, reason TEXT NOT NULL,
+    PRIMARY KEY (run_id, trial_key, reason)
+);
+CREATE TABLE IF NOT EXISTS evidence_use (
+    run_id TEXT NOT NULL, trial_key TEXT NOT NULL, bytes INTEGER NOT NULL,
+    PRIMARY KEY (run_id, trial_key)
+);
+INSERT OR IGNORE INTO evidence_use
+    SELECT run_id, trial_key, COALESCE(
+        (SELECT SUM(json_extract(value, '$.bytes')) FROM json_each(body, '$.evidence')), 0
+    ) FROM receipts
+    WHERE NOT EXISTS (
+        SELECT 1 FROM evidence_use AS known
+        WHERE known.run_id = receipts.run_id AND known.trial_key = receipts.trial_key
+    );
 """
+
+
+class EvidenceLimitError(ValueError):
+    """Keeping one more result would pass the run's evidence limit."""
 
 
 def now() -> str:
@@ -80,7 +112,11 @@ class RunSummary(BaseModel):
     trials: int
     committed: int
     failed: int
+    unscorable: int = 0
     conflicts: int
+    disputed: int = 0
+    evidence_bytes: int = 0
+    evidence_missing: int = 0
     message: str
     has_graph: bool
 
@@ -140,7 +176,7 @@ class ExperimentLibrary:
 
         with self._database() as database:
             rows = database.execute(
-                "SELECT id, owner FROM runs WHERE status IN ('queued', 'running')"
+                "SELECT id, owner FROM runs WHERE status IN ('queued', 'running', 'stopping')"
             ).fetchall()
         for row in rows:
             if row["owner"] != self.owner and not _process_alive(row["owner"]):
@@ -248,16 +284,30 @@ class ExperimentLibrary:
             )
         return run_id
 
-    def set_status(self, run_id: str, status: RunStatus, message: str = "") -> None:
+    def set_status(
+        self, run_id: str, status: RunStatus, message: str = "", *, finished_at: str | None = None
+    ) -> None:
         """Change a run's state and note it in the history."""
 
-        finished = None if status in {"queued", "running"} else now()
+        finished = None if status in LIVE_STATUSES else finished_at or now()
         with self._database() as database:
             database.execute(
                 "UPDATE runs SET status = ?, message = ?, finished_at = ?, owner = ? WHERE id = ?",
                 (status, message, finished, self.owner, run_id),
             )
         self.add_event(run_id, status, {"message": message} if message else {})
+
+    def request_stop(self, run_id: str) -> None:
+        """Note that a stop was asked for, unless the run has ended in the meantime."""
+
+        with self._database() as database:
+            changed = database.execute(
+                "UPDATE runs SET status = 'stopping' "
+                "WHERE id = ? AND status IN ('queued', 'running')",
+                (run_id,),
+            ).rowcount
+        if changed:
+            self.add_event(run_id, "stopping", {})
 
     def add_event(self, run_id: str, kind: str, detail: dict[str, Any]) -> None:
         """Append to a run's history."""
@@ -295,7 +345,15 @@ class ExperimentLibrary:
                 SELECT runs.*, title, question, question_digest, trials,
                     (SELECT COUNT(*) FROM receipts WHERE run_id = runs.id) AS committed,
                     (SELECT COUNT(*) FROM receipts
-                        WHERE run_id = runs.id AND receipts.status != 'completed') AS failed,
+                        WHERE run_id = runs.id AND receipts.status = 'failed') AS failed,
+                    (SELECT COUNT(*) FROM receipts
+                        WHERE run_id = runs.id AND receipts.status = 'unscorable') AS unscorable,
+                    (SELECT COUNT(DISTINCT trial_key) FROM disputes
+                        WHERE run_id = runs.id) AS disputed,
+                    (SELECT COALESCE(SUM(bytes), 0) FROM evidence_use
+                        WHERE run_id = runs.id) AS evidence_bytes,
+                    (SELECT COUNT(*) FROM events
+                        WHERE run_id = runs.id AND type = 'evidence_missing') AS evidence_missing,
                     (SELECT COUNT(*) FROM conflicts WHERE run_id = runs.id) AS conflicts
                 FROM runs JOIN experiments ON digest = experiment_digest
                 {"WHERE runs.id = ?" if run_id else ""}
@@ -320,7 +378,11 @@ class ExperimentLibrary:
                         "trials",
                         "committed",
                         "failed",
+                        "unscorable",
                         "conflicts",
+                        "disputed",
+                        "evidence_bytes",
+                        "evidence_missing",
                         "message",
                     )
                 },
@@ -358,8 +420,14 @@ class ExperimentLibrary:
 
     # --- receipts --------------------------------------------------------------------
 
-    def commit(self, receipt: Receipt) -> Literal["new", "duplicate", "conflict"]:
-        """Store a receipt once. A different result for the same trial is kept as a conflict."""
+    def commit(
+        self, receipt: Receipt, *, evidence_limit: int | None = None
+    ) -> Literal["new", "duplicate", "conflict"]:
+        """Store a receipt once. A different result for the same trial is kept as a conflict.
+
+        The evidence total is read and extended inside one write transaction, so work arriving
+        from several places at once cannot pass the limit together.
+        """
 
         body = canonical_json(plain(receipt))
         with self._database() as database:
@@ -369,6 +437,19 @@ class ExperimentLibrary:
                 (receipt.run_id, receipt.trial_key),
             ).fetchone()
             if known is None:
+                size = returned_bytes(receipt)
+                used = database.execute(
+                    "SELECT COALESCE(SUM(bytes), 0) FROM evidence_use WHERE run_id = ?",
+                    (receipt.run_id,),
+                ).fetchone()[0]
+                if evidence_limit is not None and size and used + size > evidence_limit:
+                    raise EvidenceLimitError(
+                        f"Trial {receipt.trial.index} would pass the evidence limit."
+                    )
+                database.execute(
+                    "INSERT INTO evidence_use VALUES (?, ?, ?)",
+                    (receipt.run_id, receipt.trial_key, size),
+                )
                 database.execute(
                     "INSERT INTO receipts VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
@@ -384,11 +465,64 @@ class ExperimentLibrary:
                 return "new"
             if known["result_sha256"] == receipt.result_sha256:
                 return "duplicate"
+            seen = database.execute(
+                "SELECT body FROM conflicts WHERE run_id = ? AND trial_key = ?",
+                (receipt.run_id, receipt.trial_key),
+            ).fetchall()
+            if any(
+                json.loads(row["body"])["result_sha256"] == receipt.result_sha256 for row in seen
+            ):
+                return "conflict"
             database.execute(
                 "INSERT INTO conflicts VALUES (?, ?, ?, ?)",
                 (receipt.run_id, receipt.trial_key, now(), body),
             )
             return "conflict"
+
+    def add_dispute(
+        self,
+        run_id: str,
+        trial_key: str,
+        kind: Literal["score", "measurements"],
+        reasons: Iterable[str],
+    ) -> None:
+        """Remember why a stored result is in doubt.
+
+        Doubts about a score are worked out again on every read, and kept here only to be counted.
+        Doubts about measurements may rest on arrays or receipts that an archive leaves out.
+        """
+
+        with self._database() as database:
+            database.executemany(
+                "INSERT OR IGNORE INTO disputes VALUES (?, ?, ?, ?)",
+                [(run_id, trial_key, kind, reason) for reason in reasons],
+            )
+
+    def disputes(self, run_id: str) -> dict[str, list[str]]:
+        """Read the recorded doubts about measurements, by trial key."""
+
+        with self._database() as database:
+            rows = database.execute(
+                "SELECT trial_key, reason FROM disputes "
+                "WHERE run_id = ? AND kind = 'measurements' ORDER BY rowid",
+                (run_id,),
+            ).fetchall()
+        found: dict[str, list[str]] = {}
+        for row in rows:
+            found.setdefault(row["trial_key"], []).append(row["reason"])
+        return found
+
+    def restore_events(self, run_id: str, events: Iterable[RunEventRecord]) -> None:
+        """Bring back the history an imported run already had."""
+
+        with self._database() as database:
+            database.executemany(
+                "INSERT OR IGNORE INTO events VALUES (?, ?, ?, ?, ?)",
+                [
+                    (run_id, item.sequence, item.at, item.type, json.dumps(item.detail))
+                    for item in events
+                ],
+            )
 
     def receipts(self, run_id: str) -> list[Receipt]:
         """Read every committed receipt in trial order."""
@@ -425,7 +559,7 @@ class ExperimentLibrary:
 
         with self._database() as database:
             rows = database.execute(
-                "SELECT body FROM conflicts WHERE run_id = ?", (run_id,)
+                "SELECT body FROM conflicts WHERE run_id = ? ORDER BY rowid", (run_id,)
             ).fetchall()
         return [Receipt.model_validate_json(row["body"]) for row in rows]
 

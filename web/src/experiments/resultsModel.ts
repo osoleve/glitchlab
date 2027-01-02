@@ -189,24 +189,28 @@ export function rowsFromSteps(steps: StepRecord[]): TrialRow[] {
       case: string;
       settings: Settings;
       condition: TrialRow["condition"];
+      seed?: number;
     };
     return [
       {
         index,
+        key: seen.result_sha256,
         case: action.case,
         condition: action.condition ?? "edit",
         pair: "",
         draw: 0,
+        seed: action.seed ?? 0,
         settings: action.settings,
         status: "completed",
         error: null,
-        reward: seen.score.reward,
-        admissible: seen.score.admissible,
+        verdict: step.verdict,
+        reward: step.verdict?.reward ?? null,
+        admissible: step.verdict?.admissible ?? false,
         contributions: {},
         outcomes: seen.measurements.after.outcomes,
         probabilities: seen.measurements.after.probabilities,
         quantities: seen.measurements.quantities,
-        observations: {},
+        observations: seen.measurements.observations,
       },
     ];
   });

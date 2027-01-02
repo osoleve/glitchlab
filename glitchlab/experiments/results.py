@@ -11,24 +11,31 @@ import json
 import statistics
 import zipfile
 from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from .bundle import BundleError, ExperimentBundle, read_archive, verify_files
 from .canonical import canonical_bytes, digest_of, sha256_hex
-from .library import ExperimentLibrary, RunSummary
+from .evidence import megabytes
+from .library import LIVE_STATUSES, ExperimentLibrary, RunEventRecord, RunSummary
 from .schema import (
+    ActionParameter,
     Case,
     ContrastDirection,
     ExperimentPlan,
     ParameterSetting,
     Receipt,
     ScoreSet,
+    Site,
     SiteMovement,
     Trial,
     plain,
 )
+from .verification import ScoreVerdict, conflict_problems, judge
 
 ARCHIVE_LIMIT = 1024 * 1024 * 1024
 GOALS = {
@@ -54,6 +61,7 @@ class SiteView(BaseModel):
     layer_index: int
     pass_number: int
     point: str
+    point_label: str
 
 
 class ParameterView(BaseModel):
@@ -69,6 +77,18 @@ class ParameterView(BaseModel):
     minimum: float
     maximum: float
     values: list[float]
+    source_place: str | None = None
+
+
+class ObservationView(BaseModel):
+    """One place whose activation every trial measures without changing it."""
+
+    id: str
+    label: str
+    site: str
+    anchor: str
+    anchor_label: str
+    projected: bool
 
 
 class CaseView(BaseModel):
@@ -115,6 +135,7 @@ class ExperimentView(BaseModel):
     components: dict[str, str]
     constraints: dict[str, str]
     observations: dict[str, str]
+    watched: list[ObservationView]
     has_objective: bool
     retention: str
     strategy: str
@@ -126,14 +147,17 @@ class TrialRow(BaseModel):
     """One trial, compact enough to list thousands."""
 
     index: int
+    key: str
     case: str
     condition: str
     pair: str
     draw: int
+    seed: int = 0
     settings: dict[str, ParameterSetting]
     status: Literal["completed", "failed", "unscorable", "waiting"]
     error: str | None = None
-    reward: float | None = None
+    verdict: ScoreVerdict | None = None
+    reward: float | None = Field(default=None, description="Present only when it was verified.")
     admissible: bool = True
     contributions: dict[str, float] = Field(default_factory=dict)
     outcomes: dict[str, float] = Field(default_factory=dict)
@@ -165,6 +189,7 @@ class SettingSummary(BaseModel):
 
     settings: dict[str, ParameterSetting]
     cases: int
+    left_out: int = Field(default=0, description="Cases with no verified reward here.")
     mean_reward: float
     lowest_reward: float
     highest_reward: float
@@ -200,6 +225,13 @@ class MatchedTrial(BaseModel):
     right: int
     left_reward: float | None
     right_reward: float | None
+    left_verdict: ScoreVerdict
+    right_verdict: ScoreVerdict
+    basis: Literal["requested", "performed"] = Field(
+        description="Requested trials ask for the same edits. Performed trials ask for different "
+        "ones, and come to the same computation once edits of strength zero are skipped."
+    )
+    trusted: bool = Field(description="False when either measurement is in doubt.")
     largest_difference: float
     identical: bool
 
@@ -215,6 +247,7 @@ class RunComparison(BaseModel):
     matched: list[MatchedTrial]
     unmatched_left: int
     unmatched_right: int
+    ambiguous: int = 0
     largest_difference: float
     remarks: list[str]
 
@@ -227,8 +260,17 @@ def _labels(bundle: ExperimentBundle) -> dict[str, str]:
     return {str(key): str(value) for key, value in labels.items()} if labels else {}
 
 
-def _site_text(layer: int, number: int) -> str:
-    return f"L{layer}P{number}"
+def _point_text(site: Site, labels: dict[str, str]) -> str:
+    """Name the point in a layer, from the model's own words when the bundle kept them."""
+
+    known = labels.get(site.id, "").split(" · ")
+    return known[2] if len(known) == 3 else site.point
+
+
+def site_text(site: Site, labels: dict[str, str]) -> str:
+    """Name one place in full. Two points in the same layer must never read the same."""
+
+    return f"Layer {site.layer_index} · pass {site.pass_number} · {_point_text(site, labels)}"
 
 
 def _relation_sentence(a: str, b: str, goal: str, amount: float) -> str:
@@ -253,21 +295,45 @@ def aspects(bundle: ExperimentBundle) -> dict[str, str]:
     """Summarize each part of an experiment in a line, so two can be compared by eye."""
 
     plan, labels = bundle.plan, _labels(bundle)
-    sites = {site.id: _site_text(site.layer_index, site.pass_number) for site in plan.sites}
+    sites = {site.id: site_text(site, labels) for site in plan.sites}
     anchors = _anchor_words(plan)
     words = {
         "interpolate": "move toward the source",
         "add_direction": "add a direction",
         "attenuate": "turn down",
     }
+
+    def positions(anchor: str, side: str = "target") -> str:
+        """Say which token indexes an anchor landed on, over every case."""
+
+        found = set()
+        for case in bundle.cases:
+            resolved = case.anchors.get(anchor)
+            place = getattr(resolved, side) if resolved else None
+            if place is not None:
+                found.add(place.index)
+        ordered = sorted(found)
+        if not ordered:
+            return ""
+        named = ", ".join(str(index) for index in ordered[:6])
+        more = f" and {len(ordered) - 6} more" if len(ordered) > 6 else ""
+        return f" (token {named}{more})"
+
+    def toward(item: ActionParameter) -> str:
+        if item.operation != "interpolate":
+            return ""
+        anchor = item.source_anchor or item.anchor
+        where = sites[item.source_site] if item.source_site else "the same place"
+        return f", source read at {anchors[anchor]}{positions(anchor, 'source')}, {where}"
+
     splits: dict[str, int] = defaultdict(int)
     for case in bundle.cases:
         splits[case.split] += 1
     edits = [
-        f"{words[item.operation]} at {anchors[item.anchor]}, "
+        f"{words[item.operation]} at {anchors[item.anchor]}{positions(item.anchor)}, "
         f"{', '.join(sites[site] for site in item.sites)}"
         f"{' together' if item.site_mode == 'together' else ''}, "
-        f"from {item.minimum:g} to {item.maximum:g}"
+        f"from {item.minimum:g} to {item.maximum:g}{toward(item)}"
         for item in plan.parameters
     ]
     strengths = [
@@ -310,7 +376,12 @@ def aspects(bundle: ExperimentBundle) -> dict[str, str]:
             for item in plan.readout.outcomes
         )
         or "none",
-        "Scores read at": anchors[plan.readout.anchor],
+        "Scores read at": f"{anchors[plan.readout.anchor]}{positions(plan.readout.anchor)}",
+        "Watched": "; ".join(
+            f"{anchors[item.anchor]}{positions(item.anchor)}, {sites[item.site]}"
+            for item in plan.observations
+        )
+        or "nothing",
         "Objective": "; ".join(goals) or "none",
         "Limits": "; ".join(
             f"{QUANTITY_LABELS[item.quantity]} at most {item.maximum:g}"
@@ -371,7 +442,7 @@ def describe_experiment(
         )
 
     words = _anchor_words(plan)
-    one_point = len({site.point for site in plan.sites}) == 1
+    sites = {site.id: site_text(site, labels) for site in plan.sites}
     # Word groups follow the goals, and the goals follow their weight.
     relations.sort(key=lambda item: -item.weight)
     outcomes = list(
@@ -392,12 +463,11 @@ def describe_experiment(
         sites=[
             SiteView(
                 id=site.id,
-                label=f"Layer {site.layer_index} · pass {site.pass_number}"
-                if one_point
-                else labels.get(site.id, _site_text(site.layer_index, site.pass_number)),
+                label=sites[site.id],
                 layer_index=site.layer_index,
                 pass_number=site.pass_number,
                 point=site.point,
+                point_label=_point_text(site, labels),
             )
             for site in plan.sites
         ],
@@ -413,6 +483,12 @@ def describe_experiment(
                 minimum=item.minimum,
                 maximum=item.maximum,
                 values=plan.strategy.values.get(item.id, []),
+                source_place=(
+                    f"{words[item.source_anchor or item.anchor]}"
+                    f"{f', {sites[item.source_site]}' if item.source_site else ''}"
+                    if item.operation == "interpolate"
+                    else None
+                ),
             )
             for item in plan.parameters
         ],
@@ -430,6 +506,17 @@ def describe_experiment(
             for item in plan.constraints
         },
         observations={item.id: labels.get(item.id, item.id) for item in plan.observations},
+        watched=[
+            ObservationView(
+                id=item.id,
+                label=labels.get(item.id, item.id),
+                site=item.site,
+                anchor=item.anchor,
+                anchor_label=words[item.anchor],
+                projected=item.direction is not None,
+            )
+            for item in plan.observations
+        ],
         has_objective=plan.objective is not None,
         retention=plan.retention,
         strategy=plan.strategy.kind,
@@ -441,24 +528,77 @@ def describe_experiment(
 # --- reading a run ---------------------------------------------------------------------
 
 
-def trial_row(trial: Trial, receipt: Receipt | None) -> TrialRow:
+@dataclass
+class RunRecord:
+    """One run with everything that bears on whether its results can be believed."""
+
+    run: RunSummary
+    bundle: ExperimentBundle
+    receipts: list[Receipt]
+    conflicts: list[Receipt] = field(default_factory=list)
+    doubts: dict[str, list[str]] = field(default_factory=dict)
+
+    @cached_property
+    def verdicts(self) -> dict[str, ScoreVerdict]:
+        """Judge every receipt once. All readers of a run share these."""
+
+        others: dict[str, list[Receipt]] = defaultdict(list)
+        for item in self.conflicts:
+            others[item.trial_key].append(item)
+        return {
+            receipt.trial_key: judge(
+                self.bundle,
+                receipt,
+                known_problems=list(
+                    dict.fromkeys(
+                        [
+                            *conflict_problems(self.bundle, receipt, others[receipt.trial_key]),
+                            *self.doubts.get(receipt.trial_key, []),
+                        ]
+                    )
+                ),
+            )
+            for receipt in self.receipts
+        }
+
+
+def load_record(library: ExperimentLibrary, run_id: str) -> RunRecord:
+    """Read one run from the library."""
+
+    run = library.run(run_id)
+    return RunRecord(
+        run,
+        library.bundle(run.experiment_digest),
+        library.receipts(run_id),
+        library.conflicts(run_id),
+        library.disputes(run_id),
+    )
+
+
+def trial_row(
+    key: str, trial: Trial, receipt: Receipt | None, verdict: ScoreVerdict | None
+) -> TrialRow:
     """Flatten one receipt, or show that it has not arrived."""
 
     row = TrialRow(
         index=trial.index,
+        key=key,
         case=trial.case,
         condition=trial.condition,
         pair=trial.pair,
         draw=trial.draw,
+        seed=trial.seed,
         settings=trial.settings,
         status=receipt.status if receipt else "waiting",
         error=receipt.error if receipt else None,
     )
-    if receipt and receipt.measurements and receipt.score:
+    if receipt and receipt.measurements and receipt.score and verdict:
         measured = receipt.measurements
-        row.reward = receipt.score.reward
-        row.admissible = receipt.score.admissible
-        row.contributions = {item.id: item.contribution for item in receipt.score.components}
+        row.verdict = verdict
+        row.reward = verdict.reward
+        row.admissible = verdict.admissible
+        if verdict.status == "verified":
+            row.contributions = {item.id: item.contribution for item in receipt.score.components}
         row.outcomes = measured.after.outcomes
         row.probabilities = measured.after.probabilities
         row.quantities = dict(measured.quantities)
@@ -466,8 +606,8 @@ def trial_row(trial: Trial, receipt: Receipt | None) -> TrialRow:
     return row
 
 
-def check_controls(plan: ExperimentPlan, receipts: list[Receipt]) -> list[ControlCheck]:
-    """Ask whether conditions that should change nothing did."""
+def check_controls(plan: ExperimentPlan, receipts: Iterable[Receipt]) -> list[ControlCheck]:
+    """Ask whether conditions that should change nothing did. Pass only undisputed receipts."""
 
     checks = []
     tolerance = plan.numerics.control_tolerance
@@ -548,16 +688,19 @@ def compare_with_random(best: SettingSummary, rows: list[TrialRow]) -> ControlCh
     )
 
 
-def read_results(
-    bundle: ExperimentBundle,
-    run: RunSummary,
-    receipts: list[Receipt],
-    tokens: dict[str, list[str]] | None = None,
-) -> RunResults:
+def read_results(record: RunRecord, tokens: dict[str, list[str]] | None = None) -> RunResults:
     """Derive the whole results view from a bundle and its receipts."""
 
-    by_index = {receipt.trial.index: receipt for receipt in receipts}
-    rows = [trial_row(trial, by_index.get(trial.index)) for trial in bundle.trials]
+    run, bundle, verdicts = record.run, record.bundle, record.verdicts
+    by_key = {receipt.trial_key: receipt for receipt in record.receipts}
+    rows = [
+        trial_row(key, trial, by_key.get(key), verdicts.get(key))
+        for key, trial in bundle.trial_by_key.items()
+    ]
+    rows.sort(key=lambda row: row.index)
+    receipts = [
+        receipt for receipt in record.receipts if verdicts[receipt.trial_key].measurements_sound
+    ]
     baselines: dict[str, Baseline] = {}
     for receipt in receipts:
         if receipt.measurements and receipt.trial.case not in baselines:
@@ -565,26 +708,39 @@ def read_results(
                 before=receipt.measurements.before, source=receipt.measurements.source
             )
     grouped: dict[str, list[TrialRow]] = defaultdict(list)
+    unusable: dict[str, int] = defaultdict(int)
     for row in rows:
-        if row.condition == "edit" and row.reward is not None:
+        if row.condition == "edit":
             key = digest_of({name: plain(item) for name, item in row.settings.items()})
-            grouped[key].append(row)
+            if row.reward is None:
+                unusable[key] += 1
+            else:
+                grouped[key].append(row)
     settings = [
         SettingSummary(
             settings=group[0].settings,
             cases=len(group),
+            left_out=unusable[key],
             mean_reward=statistics.fmean(row.reward or 0.0 for row in group),
             lowest_reward=min(row.reward or 0.0 for row in group),
             highest_reward=max(row.reward or 0.0 for row in group),
             admissible=all(row.admissible for row in group),
             trials=[row.index for row in group],
         )
-        for group in grouped.values()
+        for key, group in grouped.items()
     ]
-    settings.sort(key=lambda item: (not item.admissible, -item.mean_reward, item.trials[0]))
+    # An average that is missing cases cannot be ranked against one that has them all.
+    settings.sort(
+        key=lambda item: (
+            bool(item.left_out),
+            not item.admissible,
+            -item.mean_reward,
+            item.trials[0],
+        )
+    )
 
     controls = check_controls(bundle.plan, receipts)
-    if settings:
+    if settings and not settings[0].left_out:
         against_random = compare_with_random(settings[0], rows)
         if against_random:
             controls.append(against_random)
@@ -600,17 +756,49 @@ def read_results(
             f"The best of {len(settings)} settings was picked after seeing all of them, so its "
             "reward is optimistic. Held-out cases give a fairer number."
         )
+    disputed = [row for row in rows if row.verdict and row.verdict.status == "disputed"]
+    if disputed:
+        which = ", ".join(str(row.index) for row in disputed[:8])
+        remarks.insert(
+            0,
+            f"{len(disputed)} trial{'s are' if len(disputed) != 1 else ' is'} disputed "
+            f"({which}{' and more' if len(disputed) > 8 else ''}). "
+            f"{'Their rewards are' if len(disputed) != 1 else 'Its reward is'} left out of every "
+            "ranking, average and plot. Open one to see what does not add up.",
+        )
+    unverified = sum(bool(row.verdict and row.verdict.status == "unverified") for row in rows)
+    if unverified:
+        remarks.insert(
+            0,
+            f"{unverified} reward{'s' if unverified != 1 else ''} could not be checked, and "
+            f"{'are' if unverified != 1 else 'is'} left out.",
+        )
     missing = sum(row.status == "waiting" for row in rows)
-    if missing and run.status not in {"queued", "running"}:
+    if missing and run.status not in LIVE_STATUSES:
         remarks.append(f"{missing} of {len(rows)} trials have no result.")
-    failed = sum(row.status in {"failed", "unscorable"} for row in rows)
+    failed = sum(row.status == "failed" for row in rows)
     if failed:
-        remarks.append(f"{failed} trial{'s' if failed != 1 else ''} failed and are left out.")
+        remarks.append(
+            f"{failed} trial{'s' if failed != 1 else ''} failed and "
+            f"{'are' if failed != 1 else 'is'} left out."
+        )
+    unscorable = sum(row.status == "unscorable" for row in rows)
+    if unscorable:
+        remarks.append(
+            f"{unscorable} trial{'s' if unscorable != 1 else ''} ran but could not be scored, and "
+            f"{'are' if unscorable != 1 else 'is'} left out."
+        )
     if run.conflicts:
         remarks.append(
             f"The worker sent {run.conflicts} different result"
             f"{'s' if run.conflicts != 1 else ''} for trials that already had one. The first "
-            "was kept."
+            "was kept, and both are in the export."
+        )
+    if run.evidence_missing:
+        remarks.append(
+            f"{run.evidence_missing} promised array{'s' if run.evidence_missing != 1 else ''} "
+            f"never arrived. {megabytes(run.evidence_bytes)} were expected in all. The scores do "
+            "not depend on them."
         )
     return RunResults(
         run=run,
@@ -626,39 +814,78 @@ def read_results(
 # --- comparing runs --------------------------------------------------------------------
 
 
-def _trial_identity(bundle: ExperimentBundle, trial: Trial) -> str:
-    """Name a trial by what it does, so experiments with different digests can be matched."""
+def _trial_identity(bundle: ExperimentBundle, trial: Trial, *, performed: bool = False) -> str:
+    """Name a trial by what it asks for, so experiments with different digests can be matched.
+
+    With ``performed``, edits of strength zero are left out, because they compute nothing. Two
+    trials can ask for different things and still perform the same computation.
+    """
 
     plan, case = bundle.plan, bundle.case_by_id[trial.case]
     sites = {site.id: [site.layer_index, site.pass_number, site.point] for site in plan.sites}
     parameters = {item.id: item for item in plan.parameters}
     directions = {item.id: item for item in plan.directions}
+    control = trial.condition == "self_patch"
+
+    def position(anchor: str, side: str = "target") -> int | None:
+        resolved = getattr(case.anchors[anchor], side)
+        return resolved.index if resolved else None
 
     def direction(name: str | None) -> Any:
         if name is None:
             return None
         found = directions[name]
         if isinstance(found, ContrastDirection):
-            return {"cases": found.case_ids, "normalize": found.normalize, "site": found.site}
-        return plain(found)
+            return {
+                "references": [
+                    [
+                        plain(bundle.case_by_id[item].target),
+                        plain(bundle.case_by_id[item].source),
+                        plain(bundle.case_by_id[item].anchors[found.anchor]),
+                    ]
+                    for item in found.case_ids
+                ],
+                "normalize": found.normalize,
+                "site": sites.get(found.site or ""),
+            }
+        return {"normalize": found.normalize, "array": found.asset}
+
+    def edit(name: str, setting: ParameterSetting) -> dict[str, Any]:
+        item = parameters[name]
+        where = {
+            "position": position(item.anchor),
+            "sites": sorted(sites[site] for site in setting.sites),
+        }
+        if control:
+            # A self-patch copies each place onto itself, whatever the edit would have done.
+            return where
+        source = None
+        if item.operation == "interpolate":
+            source = [
+                position(item.source_anchor or item.anchor, "source"),
+                sites.get(item.source_site or ""),
+            ]
+        return {
+            **where,
+            "operation": item.operation,
+            "value": setting.value,
+            "direction": direction(item.direction),
+            "source": source,
+        }
 
     return digest_of(
         {
             "target": case.target.token_ids,
             "source": case.source.token_ids if case.source else None,
+            "readout": position(plan.readout.anchor),
             "condition": trial.condition,
             "draw": trial.draw,
+            "seed": trial.seed if trial.condition == "random_direction" else None,
             "edits": sorted(
                 (
-                    {
-                        "operation": parameters[name].operation,
-                        "position": case.anchors[parameters[name].anchor].target.index,
-                        "sites": [sites[site] for site in setting.sites],
-                        "value": setting.value if trial.condition != "self_patch" else 0,
-                        "direction": direction(parameters[name].direction),
-                        "source_site": sites.get(parameters[name].source_site or ""),
-                    }
+                    edit(name, setting)
                     for name, setting in trial.settings.items()
+                    if not performed or control or setting.value != 0
                 ),
                 key=digest_of,
             ),
@@ -666,10 +893,40 @@ def _trial_identity(bundle: ExperimentBundle, trial: Trial) -> str:
     )
 
 
+def pair_trials(
+    left: RunRecord, right: RunRecord
+) -> tuple[list[tuple[Receipt, Receipt, Literal["requested", "performed"]]], int]:
+    """Match trials one to one. Returns the pairs and how many were too ambiguous to pair.
+
+    What was asked for decides first. Trials left over may still have performed the same
+    computation, and are paired only when exactly one on each side did.
+    """
+
+    mine, theirs = list(left.receipts), list(right.receipts)
+    pairs: list[tuple[Receipt, Receipt, Literal["requested", "performed"]]] = []
+    ambiguous = 0
+    for basis in ("requested", "performed"):
+        groups: dict[str, tuple[list[Receipt], list[Receipt]]] = defaultdict(lambda: ([], []))
+        for side, (record, receipts) in enumerate(((left, mine), (right, theirs))):
+            for receipt in receipts:
+                name = _trial_identity(record.bundle, receipt.trial, performed=basis == "performed")
+                groups[name][side].append(receipt)
+        for first, second in groups.values():
+            if len(first) == len(second) == 1:
+                pairs.append((first[0], second[0], basis))
+                mine.remove(first[0])
+                theirs.remove(second[0])
+            elif first and second and basis == "performed":
+                ambiguous += max(len(first), len(second))
+    pairs.sort(key=lambda pair: pair[0].trial.index)
+    return pairs, ambiguous
+
+
 def trial_label(bundle: ExperimentBundle, trial: Trial) -> str:
     """Name a trial in a few words."""
 
-    sites = {site.id: _site_text(site.layer_index, site.pass_number) for site in bundle.plan.sites}
+    labels = _labels(bundle)
+    sites = {site.id: site_text(site, labels) for site in bundle.plan.sites}
     where = " + ".join(
         f"{'/'.join(sites[site] for site in setting.sites)} at {setting.value:g}"
         for setting in trial.settings.values()
@@ -683,14 +940,11 @@ def trial_label(bundle: ExperimentBundle, trial: Trial) -> str:
     return f"{bundle.case_by_id[trial.case].target.text} · {name}{f' {where}' if where else ''}"
 
 
-def compare_runs(
-    left: tuple[RunSummary, ExperimentBundle, list[Receipt]],
-    right: tuple[RunSummary, ExperimentBundle, list[Receipt]],
-) -> RunComparison:
+def compare_runs(left: RunRecord, right: RunRecord) -> RunComparison:
     """Say what differs between two runs, in what was asked and in what came back."""
 
-    left_run, left_bundle, left_receipts = left
-    right_run, right_bundle, right_receipts = right
+    left_run, left_bundle, left_receipts = left.run, left.bundle, left.receipts
+    right_run, right_bundle, right_receipts = right.run, right.bundle, right.receipts
     first, second = aspects(left_bundle), aspects(right_bundle)
     differences = [
         AspectDifference(aspect=name, left=first[name], right=second[name])
@@ -703,33 +957,40 @@ def compare_runs(
                 aspect="Worker", left=left_run.worker_label, right=right_run.worker_label
             )
         )
-    others = {_trial_identity(right_bundle, item.trial): item for item in right_receipts}
     matched = []
-    for receipt in left_receipts:
-        other = others.pop(_trial_identity(left_bundle, receipt.trial), None)
-        if other is None or receipt.measurements is None or other.measurements is None:
+    pairs, ambiguous = pair_trials(left, right)
+    for receipt, other, basis in pairs:
+        if receipt.measurements is None or other.measurements is None:
             continue
         mine, theirs = receipt.measurements.after.outcomes, other.measurements.after.outcomes
         shared = set(mine) & set(theirs)
+        ours, yours = left.verdicts[receipt.trial_key], right.verdicts[other.trial_key]
         matched.append(
             MatchedTrial(
                 label=trial_label(left_bundle, receipt.trial),
                 left=receipt.trial.index,
                 right=other.trial.index,
-                left_reward=receipt.score.reward if receipt.score else None,
-                right_reward=other.score.reward if other.score else None,
+                left_reward=ours.reward,
+                right_reward=yours.reward,
+                left_verdict=ours,
+                right_verdict=yours,
+                basis=basis,
+                trusted=ours.measurements_sound and yours.measurements_sound,
                 largest_difference=max(
                     (abs(mine[name] - theirs[name]) for name in shared), default=0
                 ),
                 identical=receipt.measurements == other.measurements,
             )
         )
-    worst = max((item.largest_difference for item in matched), default=0.0)
+    sound = [item for item in matched if item.trusted]
+    worst = max((item.largest_difference for item in sound), default=0.0)
     same_question = left_bundle.manifest.question_digest == right_bundle.manifest.question_digest
     remarks = []
     if not matched:
         remarks.append("These runs have no trials in common.")
-    elif all(item.identical for item in matched):
+    elif not sound:
+        remarks.append("Every trial they share is disputed, so they cannot be compared.")
+    elif all(item.identical for item in sound):
         remarks.append("Every trial they share gave identical measurements.")
     elif worst <= max(
         left_bundle.plan.numerics.control_tolerance, right_bundle.plan.numerics.control_tolerance
@@ -737,6 +998,23 @@ def compare_runs(
         remarks.append(f"Shared trials agree to within {worst:.2g}, which is rounding.")
     else:
         remarks.append(f"Shared trials differ by up to {worst:.3g}.")
+    if len(sound) < len(matched):
+        count = len(matched) - len(sound)
+        remarks.append(
+            f"{count} shared trial{'s are' if count != 1 else ' is'} disputed, and left out of "
+            "these differences."
+        )
+    same_work = sum(item.basis == "performed" for item in matched)
+    if same_work:
+        remarks.append(
+            f"{same_work} pair{'s' if same_work != 1 else ''} asked for different edits at "
+            "strength 0, which are skipped. They should agree exactly."
+        )
+    if ambiguous:
+        remarks.append(
+            f"{ambiguous} trials come to the same computation as more than one trial on the "
+            "other side, so they were not paired."
+        )
     if first["Objective"] != second["Objective"]:
         remarks.append("Their rewards use different objectives, so compare scores and not rewards.")
     return RunComparison(
@@ -748,6 +1026,7 @@ def compare_runs(
         matched=matched,
         unmatched_left=len(left_receipts) - len(matched),
         unmatched_right=len(right_receipts) - len(matched),
+        ambiguous=ambiguous,
         largest_difference=worst,
         remarks=remarks,
     )
@@ -772,16 +1051,33 @@ def export_run(library: ExperimentLibrary, run_id: str) -> bytes:
 
     from .report import render_report
 
-    run = library.run(run_id)
-    bundle = library.bundle(run.experiment_digest)
-    receipts = library.receipts(run_id)
+    record = load_record(library, run_id)
+    run, bundle, receipts, conflicts = (
+        record.run,
+        record.bundle,
+        record.receipts,
+        record.conflicts,
+    )
     source = library.run_source(run_id)
     files = {"experiment.zip": bundle.archive()}
     files["receipts.jsonl"] = b"".join(canonical_bytes(plain(item)) + b"\n" for item in receipts)
-    conflicts = library.conflicts(run_id)
     if conflicts:
         files["conflicts.jsonl"] = b"".join(
             canonical_bytes(plain(item)) + b"\n" for item in conflicts
+        )
+    doubtful = [
+        {"trial_key": receipt.trial_key, "trial": receipt.trial.index, **plain(verdict)}
+        for receipt in receipts
+        if (verdict := record.verdicts[receipt.trial_key]).status != "verified"
+        and receipt.status == "completed"
+    ]
+    if doubtful:
+        files["verdicts.jsonl"] = b"".join(canonical_bytes(item) + b"\n" for item in doubtful)
+    if record.doubts:
+        files["doubts.jsonl"] = b"".join(
+            canonical_bytes({"trial_key": key, "reason": reason}) + b"\n"
+            for key, reasons in record.doubts.items()
+            for reason in reasons
         )
     files["events.jsonl"] = b"".join(
         canonical_bytes(event.model_dump(mode="json")) + b"\n" for event in library.events(run_id)
@@ -793,7 +1089,7 @@ def export_run(library: ExperimentLibrary, run_id: str) -> bytes:
             path = f"evidence/{item.sha256}"
             if path not in files and library.has_evidence(item.sha256):
                 files[path] = library.read_evidence(item.sha256)
-    files["report.html"] = render_report(read_results(bundle, run, receipts)).encode()
+    files["report.html"] = render_report(read_results(record)).encode()
     files["run.json"] = canonical_bytes(
         {
             "format": "activation-experiment-run",
@@ -820,8 +1116,16 @@ class RunArchive(BaseModel):
     node_id: str | None
     bundle: Any
     receipts: list[Receipt]
-    events: list[dict[str, Any]]
+    conflicts: list[Receipt] = Field(default_factory=list)
+    doubts: dict[str, list[str]] = Field(default_factory=dict)
+    events: list[RunEventRecord]
     evidence: dict[str, bytes]
+
+    @property
+    def record(self) -> RunRecord:
+        """Return the run in the form every reader uses."""
+
+        return RunRecord(self.run, self.bundle, self.receipts, self.conflicts, self.doubts)
 
 
 def read_run_archive(payload: bytes) -> RunArchive:
@@ -853,24 +1157,39 @@ def read_run_archive(payload: bytes) -> RunArchive:
         if damaged:
             raise BundleError([f"{path} is missing or changed." for path in damaged])
         bundle = verify_files(read_archive(files["experiment.zip"]))
-        receipts = [
-            Receipt.model_validate_json(line) for line in files["receipts.jsonl"].splitlines()
-        ]
-        for receipt in receipts:
+        receipts, conflicts = (
+            [Receipt.model_validate_json(line) for line in files.get(name, b"").splitlines()]
+            for name in ("receipts.jsonl", "conflicts.jsonl")
+        )
+        doubts: dict[str, list[str]] = defaultdict(list)
+        for line in files.get("doubts.jsonl", b"").splitlines():
+            doubt = json.loads(line)
+            doubts[str(doubt["trial_key"])].append(str(doubt["reason"]))
+        run = RunSummary.model_validate(header["run"])
+        if run.conflicts and not conflicts:
+            raise BundleError(
+                ["This run had conflicting results, and the archive no longer holds them."]
+            )
+        for receipt in [*receipts, *conflicts]:
             if (
                 receipt.experiment_digest != bundle.digest
                 or bundle.trial_by_key.get(receipt.trial_key) != receipt.trial
             ):
                 raise BundleError([f"The result for trial {receipt.trial.index} does not fit."])
         return RunArchive(
-            run=RunSummary.model_validate(header["run"]),
+            run=run,
             worker=header["worker"],
             graph=json.loads(files["graph.json"]) if "graph.json" in files else None,
             graph_digest=header["graph_digest"],
             node_id=header["node_id"],
             bundle=bundle,
             receipts=receipts,
-            events=[json.loads(line) for line in files["events.jsonl"].splitlines()],
+            conflicts=conflicts,
+            doubts=dict(doubts),
+            events=[
+                RunEventRecord.model_validate_json(line)
+                for line in files["events.jsonl"].splitlines()
+            ],
             evidence={
                 path.removeprefix("evidence/"): data
                 for path, data in files.items()
@@ -884,37 +1203,56 @@ def read_run_archive(payload: bytes) -> RunArchive:
 
 
 def import_run(library: ExperimentLibrary, archive: RunArchive) -> str:
-    """Add an exported run to this library under its original ID."""
+    """Add an exported run to this library under its original ID.
 
+    Nothing about an archive is taken on trust. Every result is checked again on arrival, and
+    conflicting results come back in as conflicts.
+    """
+
+    from .bench import record_doubts
+
+    run_id, bundle = archive.run.id, archive.bundle
     try:
-        existing = library.run(archive.run.id)
+        existing = library.run(run_id)
     except KeyError:
-        pass
+        known = None
     else:
-        if existing.experiment_digest != archive.bundle.digest:
+        if existing.experiment_digest != bundle.digest:
             raise ValueError("A different run already has this ID.")
-        return existing.id
-    library.add_bundle(archive.bundle, origin="import")
-    library.create_run(
-        archive.bundle,
-        run_id=archive.run.id,
-        worker=archive.run.worker,
-        worker_description=archive.worker,
-        graph=archive.graph,
-        graph_digest=archive.graph_digest,
-        node_id=archive.node_id,
-        status="queued",
-        created_at=archive.run.created_at,
-    )
-    for receipt in archive.receipts:
-        library.commit(receipt)
+        if existing.status in LIVE_STATUSES:
+            raise ValueError("This run is still going here. Stop it before opening a copy.")
+        # Another copy of a run already here adds no trials, and any disagreement is kept.
+        known = library.committed_keys(run_id)
+    if known is None:
+        library.add_bundle(bundle, origin="import")
+        library.create_run(
+            bundle,
+            run_id=run_id,
+            worker=archive.run.worker,
+            worker_description=archive.worker,
+            graph=archive.graph,
+            graph_digest=archive.graph_digest,
+            node_id=archive.node_id,
+            status="queued",
+            created_at=archive.run.created_at,
+        )
+        library.restore_events(run_id, archive.events)
+    for receipt in [*archive.receipts, *archive.conflicts]:
+        if known is None or receipt.trial_key in known:
+            library.commit(receipt)
     for digest, payload in archive.evidence.items():
         library.add_evidence(digest, payload)
-    library.add_event(archive.run.id, "imported", {})
-    status = archive.run.status
-    library.set_status(
-        archive.run.id,
-        status if status not in {"queued", "running"} else "interrupted",
-        archive.run.message,
-    )
-    return archive.run.id
+    for key, reasons in archive.doubts.items():
+        library.add_dispute(run_id, key, "measurements", reasons)
+    for receipt in library.receipts(run_id):
+        record_doubts(library, bundle, receipt)
+    if known is None:
+        status = archive.run.status
+        library.add_event(run_id, "imported", {})
+        library.set_status(
+            run_id,
+            status if status not in LIVE_STATUSES else "interrupted",
+            archive.run.message,
+            finished_at=archive.run.finished_at,
+        )
+    return run_id

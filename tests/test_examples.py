@@ -30,6 +30,7 @@ def test_checked_in_example_passes_typed_graph_preflight(path: Path, tmp_path: P
         "two-model-synthesis",
         "lexical-ambiguity-patching",
         "steering-a-word-meaning",
+        "two-edits-one-word",
     ],
 )
 def test_new_public_starters_include_canvas_guidance(name: str) -> None:
@@ -95,7 +96,11 @@ async def test_new_public_starters_run_with_plain_completion_text(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("name", "trials"),
-    [("lexical-ambiguity-patching", 11), ("steering-a-word-meaning", 327)],
+    [
+        ("lexical-ambiguity-patching", 11),
+        ("steering-a-word-meaning", 327),
+        ("two-edits-one-word", 17),
+    ],
 )
 async def test_example_experiments_are_ready_to_run(
     name: str, trials: int, tmp_path: Path

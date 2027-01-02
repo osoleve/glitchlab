@@ -36,15 +36,18 @@ from .results import (
     ARCHIVE_LIMIT,
     ExperimentView,
     RunComparison,
+    RunRecord,
     RunResults,
     compare_runs,
     describe_experiment,
     export_run,
     import_run,
+    load_record,
     read_results,
     read_run_archive,
 )
 from .schema import ExperimentPlan, Manifest, ParameterSetting, Receipt, WorkerDescription
+from .verification import ScoreVerdict
 
 router = APIRouter(prefix="/api/experiments", tags=["experiments"])
 
@@ -113,6 +116,8 @@ class ReceiptResponse(BaseModel):
     """One trial in full."""
 
     receipt: Receipt
+    verdict: ScoreVerdict
+    conflicts: list[Receipt]
     collected: list[str]
 
 
@@ -394,9 +399,8 @@ def get_results(run_id: str) -> RunResults:
 
     bench = _bench()
     try:
-        run = bench.library.run(run_id)
-        bundle = bench.library.bundle(run.experiment_digest)
-        return read_results(bundle, run, bench.library.receipts(run_id), _tokens(bench, bundle))
+        record = load_record(bench.library, run_id)
+        return read_results(record, _tokens(bench, record.bundle))
     except DOMAIN_ERRORS as exc:
         raise _refuse(exc) from exc
 
@@ -407,11 +411,24 @@ def get_receipt(run_id: str, index: int) -> ReceiptResponse:
 
     library = _bench().library
     try:
+        run = library.run(run_id)
         receipt = library.receipt(run_id, index)
+        conflicts = [
+            item for item in library.conflicts(run_id) if item.trial_key == receipt.trial_key
+        ]
+        record = RunRecord(
+            run,
+            library.bundle(run.experiment_digest),
+            [receipt],
+            conflicts,
+            library.disputes(run_id),
+        )
     except DOMAIN_ERRORS as exc:
         raise _refuse(exc) from exc
     return ReceiptResponse(
         receipt=receipt,
+        verdict=record.verdicts[receipt.trial_key],
+        conflicts=conflicts,
         collected=[item.sha256 for item in receipt.evidence if library.has_evidence(item.sha256)],
     )
 
@@ -474,13 +491,8 @@ def compare(left: str, right: str) -> RunComparison:
     """Say how two runs differ."""
 
     library = _bench().library
-
-    def load(run_id: str) -> tuple[RunSummary, ExperimentBundle, list[Receipt]]:
-        run = library.run(run_id)
-        return run, library.bundle(run.experiment_digest), library.receipts(run_id)
-
     try:
-        return compare_runs(load(left), load(right))
+        return compare_runs(load_record(library, left), load_record(library, right))
     except DOMAIN_ERRORS as exc:
         raise _refuse(exc) from exc
 

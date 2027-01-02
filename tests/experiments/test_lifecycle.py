@@ -26,6 +26,7 @@ from glitchlab.experiments.results import (
     compare_runs,
     export_run,
     import_run,
+    load_record,
     read_results,
     read_run_archive,
 )
@@ -80,7 +81,7 @@ def test_a_run_goes_from_graph_to_results(bass, compile_bundle, bench) -> None:
     run = finish(bench, bench.start(bundle, "first"))
     assert (run.status, run.committed, run.failed, run.simulated) == ("completed", 5, 0, True)
 
-    results = read_results(bundle, run, bench.library.receipts(run.id))
+    results = read_results(load_record(bench.library, run.id))
     assert all(check.ok for check in results.controls)
     assert next(iter(results.settings[0].settings.values())).value == 1
     assert any("simulated" in remark for remark in results.remarks)
@@ -166,7 +167,7 @@ def test_disagreeing_results_are_kept_and_reported(bass, compile_bundle, bench) 
     run = bench.library.run(run.id)
     assert run.conflicts == 1
     assert bench.library.receipts(run.id)[0] == receipt
-    remarks = read_results(bundle, run, bench.library.receipts(run.id)).remarks
+    remarks = read_results(load_record(bench.library, run.id)).remarks
     assert any("already had one" in remark for remark in remarks)
 
 
@@ -230,12 +231,12 @@ def test_a_separate_process_gives_the_same_bits(bass, compile_bundle, tmp_path) 
     try:
         runs = [finish(bench, bench.start(bundle, name)) for name in ("remote", "local")]
         assert [run.status for run in runs] == ["completed", "completed"]
-        loaded = [(run, bundle, bench.library.receipts(run.id)) for run in runs]
+        loaded = [load_record(bench.library, run.id) for run in runs]
         comparison = compare_runs(*loaded)
         assert comparison.same_experiment
         assert len(comparison.matched) == 5
         assert all(item.identical for item in comparison.matched)
-        for receipt in loaded[0][2]:
+        for receipt in loaded[0].receipts:
             assert all(bench.library.has_evidence(item.sha256) for item in receipt.evidence)
     finally:
         process.close()
@@ -394,7 +395,7 @@ def test_comparison_names_what_changed(bass, compile_bundle, bench) -> None:
     loaded = []
     for bundle in (first, second):
         run = finish(bench, bench.start(bundle, "first"))
-        loaded.append((run, bundle, bench.library.receipts(run.id)))
+        loaded.append(load_record(bench.library, run.id))
     comparison = compare_runs(*loaded)
     assert {item.aspect for item in comparison.differences} == {"Objective", "Strengths"}
     assert not comparison.same_question

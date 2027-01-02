@@ -50,17 +50,17 @@ class StateEdit:
 def apply_edits(state: Vector, edits: Sequence[StateEdit]) -> Vector:
     """Apply simultaneous edits, each measured from the same arriving state.
 
-    A lone interpolation at full strength returns the source vector itself, so a patch is
-    exact and not merely close after rounding.
+    Edits of strength zero are skipped before anything else is decided. A lone interpolation at
+    full strength then returns the source vector itself, so a patch is exact and not merely
+    close after rounding, whatever idle edits share its place.
     """
 
+    edits = [edit for edit in edits if edit.strength != 0]
     if len(edits) == 1 and edits[0].operation == "interpolate" and edits[0].strength == 1:
         assert edits[0].vector is not None
         return list(edits[0].vector)
     result = list(state)
     for edit in edits:
-        if edit.strength == 0:
-            continue
         result = [x + d for x, d in zip(result, edit.displacement(state), strict=True)]
     return result
 

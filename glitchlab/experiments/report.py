@@ -18,7 +18,7 @@ margin:2rem 0 .5rem}p{margin:.35rem 0;max-width:44rem}.dim{color:var(--dim)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:.35rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:500}td.n,th.n{text-align:right}tr.best{background:var(--band)}
-.good{color:var(--good)}.bad{color:var(--bad)}code{font-size:.85em;word-break:break-all}
+.disputed{text-decoration:line-through}.good{color:var(--good)}.bad{color:var(--bad)}code{font-size:.85em;word-break:break-all}
 """
 
 
@@ -37,7 +37,7 @@ def render_report(results: RunResults) -> str:
     """Write one self-contained page. Long runs list their first 500 trials."""
 
     run, experiment = results.run, results.experiment
-    sites = {site.id: f"L{site.layer_index}P{site.pass_number}" for site in experiment.sites}
+    sites = {site.id: site.label for site in experiment.sites}
     cases = {case.id: case for case in experiment.cases}
     best = results.settings[0].trials if results.settings else []
     conditions = {
@@ -56,9 +56,13 @@ def render_report(results: RunResults) -> str:
             f'<td class="n">{_number(row.outcomes.get(identifier))}</td>' for identifier, _ in names
         )
         reward = _number(row.reward)
-        if not row.admissible:
-            reward += " (over a limit)"
         problem = row.error or ("" if row.status == "completed" else row.status)
+        verdict = row.verdict
+        if verdict and verdict.status != "verified":
+            reward = f"{verdict.status}, left out"
+            problem = " ".join(verdict.reasons)
+        elif not row.admissible:
+            reward += " (over a limit)"
         body.append(
             f'<tr class="{"best" if row.index in best else ""}"><td class="n">{row.index}</td>'
             f"<td>{escape(cases[row.case].target)}</td><td>{conditions[row.condition]}</td>"

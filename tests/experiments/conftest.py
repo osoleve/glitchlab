@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from typing import Any
 
@@ -136,3 +137,20 @@ def compile_bundle(check):
         return result.bundle
 
     return run
+
+
+def bank_graph(point: str = "mix_output", **experiment: Any) -> GraphBuilder:
+    """Load the two-edit example, reading it exactly as the editor would."""
+
+    path = Path(__file__).resolve().parents[2] / "examples" / "two-edits-one-word.json"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    graph = GraphBuilder()
+    graph.nodes, graph.edges = saved["nodes"], saved["edges"]
+    graph.config("read-site")["point"] = point
+    graph.config("experiment").update(experiment)
+    return graph
+
+
+@pytest.fixture
+def bank() -> GraphBuilder:
+    return bank_graph()

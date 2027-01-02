@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from ..config import state_directory
 from .bundle import MANIFEST_PATH, ExperimentBundle
 from .canonical import sha256_hex
+from .evidence import megabytes, planned_bytes
 from .inventory import (
     WorkerError,
     WorkerInventory,
@@ -24,14 +25,13 @@ from .inventory import (
     WorkerUnreachableError,
     get_inventory,
 )
-from .library import ExperimentLibrary
+from .library import LIVE_STATUSES, EvidenceLimitError, ExperimentLibrary
 from .sampling import derived_seed, uniform
-from .schema import ObservationReply, ParameterSetting, Receipt, ScoreCard, plain
-from .scoring import rescore
+from .schema import ObservationReply, ParameterSetting, Receipt, plain
+from .verification import ScoreVerdict, array_problems, conflict_problems, judge
 
 LOGGER = logging.getLogger(__name__)
 BATCH = 16
-SCORE_TOLERANCE = 1e-9
 
 
 class StepRecord(BaseModel):
@@ -42,6 +42,7 @@ class StepRecord(BaseModel):
     actor: str
     action: dict[str, Any]
     observation: ObservationReply | None = None
+    verdict: ScoreVerdict | None = None
     error: str | None = None
 
 
@@ -69,7 +70,11 @@ class EvaluatedCase(BaseModel):
 
     case: str
     observation: ObservationReply
-    random_reward: float | None = None
+    verdict: ScoreVerdict
+    random_verdict: ScoreVerdict | None = None
+    random_reward: float | None = Field(
+        default=None, description="The random edit's reward, only when it could be verified."
+    )
 
 
 class Evaluation(BaseModel):
@@ -81,24 +86,39 @@ class Evaluation(BaseModel):
     times_opened: int
 
 
-def score_matches(bundle: ExperimentBundle, measurements: Any, score: ScoreCard | None) -> bool:
-    """Recompute a reward from raw measurements and compare it with the worker's."""
-
-    if measurements is None or score is None:
-        return True
-    ours = rescore(bundle.plan, measurements)
-    if (ours.reward is None) != (score.reward is None) or ours.admissible != score.admissible:
-        return False
-    return ours.reward is None or math.isclose(
-        ours.reward, score.reward, rel_tol=SCORE_TOLERANCE, abs_tol=SCORE_TOLERANCE
-    )
-
-
 def largest_difference(left: ObservationReply, right: ObservationReply) -> float:
     """Return the largest gap between two observations' word-group scores."""
 
     first, second = left.measurements.after.outcomes, right.measurements.after.outcomes
     return max((abs(first[name] - second[name]) for name in first), default=0.0)
+
+
+def record_doubts(library: ExperimentLibrary, bundle: ExperimentBundle, receipt: Receipt) -> None:
+    """Check one stored result every way its evidence allows, and keep what is wrong with it."""
+
+    if receipt.status != "completed":
+        return
+    others = [
+        item for item in library.conflicts(receipt.run_id) if item.trial_key == receipt.trial_key
+    ]
+    wrong, _ = array_problems(bundle, receipt, library.read_evidence)
+    doubts = [*conflict_problems(bundle, receipt, others), *wrong]
+    verdict = judge(bundle, receipt, known_problems=doubts)
+    if verdict.status == "verified":
+        return
+    library.add_dispute(receipt.run_id, receipt.trial_key, "measurements", doubts)
+    if verdict.status == "disputed":
+        library.add_dispute(receipt.run_id, receipt.trial_key, "score", verdict.reasons)
+        library.add_event(
+            receipt.run_id,
+            "score_disagreement",
+            {
+                "trial": receipt.trial.index,
+                "claimed": verdict.claimed_reward,
+                "recomputed": verdict.recomputed_reward,
+                "reasons": verdict.reasons,
+            },
+        )
 
 
 class Bench:
@@ -112,6 +132,18 @@ class Bench:
         self._lock = threading.Lock()
         self._session_locks: dict[str, threading.Lock] = {}
         self._updates: dict[str, int] = {}
+        self._bundles: dict[str, ExperimentBundle] = {}
+
+    def _bundle(self, digest: str) -> ExperimentBundle:
+        """Load a stored experiment, keeping the last few so live steps stay quick."""
+
+        found = self._bundles.get(digest)
+        if found is None:
+            found = self.library.bundle(digest)
+            while len(self._bundles) >= 8:
+                self._bundles.pop(next(iter(self._bundles)), None)
+            self._bundles[digest] = found
+        return found
 
     # --- preparing -------------------------------------------------------------------
 
@@ -153,6 +185,14 @@ class Bench:
     ) -> str:
         """Record a run and begin it in the background."""
 
+        plan = bundle.plan
+        planned = planned_bytes(plan, bundle.trials)
+        if planned > plan.budget.max_evidence_bytes:
+            raise ValueError(
+                f"This experiment would keep {megabytes(planned)} of arrays, over its own limit of "
+                f"{megabytes(plan.budget.max_evidence_bytes)}. Keep less, or raise Most evidence, "
+                "then run it again."
+            )
         description = self.inventory.describe(worker)
         self.library.add_bundle(bundle)
         run_id = self.library.create_run(
@@ -170,7 +210,7 @@ class Bench:
         """Continue a run that stopped, asking only for trials without a result."""
 
         run = self.library.run(run_id)
-        if run.status in {"queued", "running"}:
+        if run.status in LIVE_STATUSES:
             raise ValueError("This run is already going.")
         if run.committed >= run.trials:
             raise ValueError("Every trial in this run already has a result.")
@@ -185,17 +225,25 @@ class Bench:
         thread.start()
 
     def stop(self, run_id: str) -> None:
-        """Stop after the trial in progress. Finished trials are kept."""
+        """Ask a run to stop after the trial in progress. Finished trials are kept.
+
+        The run says ``stopping`` until the worker has really ended, then ``stopped``.
+        """
 
         run = self.library.run(run_id)
-        if run.status not in {"queued", "running"}:
+        if run.status not in LIVE_STATUSES:
             return
         with self._lock:
             self._stopping.add(run_id)
+        self.library.request_stop(run_id)
+        self._cancel(run_id)
+
+    def _cancel(self, run_id: str) -> None:
+        worker = self.library.run(run_id).worker
         try:
-            self.inventory.get(run.worker).request({"type": "cancel", "run_id": run_id})
+            self.inventory.get(worker).request({"type": "cancel", "run_id": run_id})
         except WorkerError as exc:
-            LOGGER.info("Could not pass the stop request to %s: %s", run.worker, exc)
+            LOGGER.info("Could not pass the stop request to %s: %s", worker, exc)
 
     def wait(self, run_id: str, timeout: float | None = None) -> None:
         """Block until a run started here is no longer going."""
@@ -209,7 +257,13 @@ class Bench:
             self._run_trials(run_id)
         except WorkerUnreachableError as exc:
             self.library.set_status(run_id, "interrupted", str(exc))
+        except EvidenceLimitError:
+            self._cancel(run_id)
+            self._report_limit(run_id)
         except WorkerError as exc:
+            if exc.code == "evidence_limit":
+                self._report_limit(run_id)
+                return
             details = f" {exc.details[0]}" if exc.details else ""
             self.library.set_status(run_id, "failed", f"{exc}{details}")
         except Exception as exc:
@@ -220,11 +274,25 @@ class Bench:
                 self._threads.pop(run_id, None)
                 self._stopping.discard(run_id)
 
+    def _report_limit(self, run_id: str) -> None:
+        """Say that the evidence limit ended a run, and what to do about it."""
+
+        run = self.library.run(run_id)
+        limit = self.library.bundle(run.experiment_digest).plan.budget.max_evidence_bytes
+        self.library.set_status(
+            run_id,
+            "over_evidence_limit",
+            f"{run.committed} of {run.trials} trials kept {megabytes(run.evidence_bytes)}, and the "
+            f"next one would pass the limit of {megabytes(limit)}. Everything kept so far is safe. "
+            "To finish, raise Most evidence or keep less on the Experiment card, and run again.",
+        )
+
     def _run_trials(self, run_id: str) -> None:
         run = self.library.run(run_id)
         bundle = self.library.bundle(run.experiment_digest)
         worker = self.inventory.get(run.worker)
-        self.library.set_status(run_id, "running")
+        if run_id not in self._stopping:
+            self.library.set_status(run_id, "running")
         self._prepare(worker, bundle)
 
         # The worker may have finished trials whose receipts never arrived.
@@ -233,23 +301,27 @@ class Bench:
             self._accept(run_id, bundle, worker, receipt, recovered=True)
 
         attempt = f"attempt-{uuid.uuid4().hex[:12]}"
-        done = self.library.committed_keys(run_id)
-        missing = [key for key in bundle.trial_by_key if key not in done]
-        for start in range(0, len(missing), BATCH):
-            if run_id in self._stopping:
+        while run_id not in self._stopping:
+            done = self.library.committed_keys(run_id)
+            missing = [key for key in bundle.trial_by_key if key not in done]
+            if not missing:
                 break
-            stream = worker.stream(
+            arrived = 0
+            for reply in worker.stream(
                 {
                     "type": "execute",
                     "run_id": run_id,
                     "experiment_digest": bundle.digest,
-                    "trial_keys": missing[start : start + BATCH],
+                    "trial_keys": missing[:BATCH],
                     "attempt_id": attempt,
                 }
-            )
-            for reply in stream:
+            ):
                 if reply.type == "trial_committed":
                     self._accept(run_id, bundle, worker, reply.receipt)
+                    arrived += 1
+            # A worker may end a batch early so its arrays can be collected, but not for nothing.
+            if not arrived:
+                break
         final = self.library.run(run_id)
         if final.committed >= final.trials:
             self.library.set_status(run_id, "completed")
@@ -279,15 +351,14 @@ class Bench:
             or expected != receipt.trial
         ):
             raise WorkerError(f"{worker.name} returned a result for a different trial.")
-        outcome = self.library.commit(receipt)
+        outcome = self.library.commit(receipt, evidence_limit=bundle.plan.budget.max_evidence_bytes)
         if outcome == "conflict":
             self.library.add_event(run_id, "conflict", {"trial": receipt.trial.index})
+            record_doubts(self.library, bundle, self.library.receipt(run_id, receipt.trial.index))
         if outcome != "new":
             return
         if recovered:
             self.library.add_event(run_id, "recovered", {"trial": receipt.trial.index})
-        if not score_matches(bundle, receipt.measurements, receipt.score):
-            self.library.add_event(run_id, "score_disagreement", {"trial": receipt.trial.index})
         for reference in receipt.evidence:
             if self.library.has_evidence(reference.sha256):
                 continue
@@ -305,6 +376,7 @@ class Bench:
             self.library.add_evidence(
                 reference.sha256, base64.b64decode(reply.data_base64, validate=True)
             )
+        record_doubts(self.library, bundle, receipt)
 
     # --- live sessions ---------------------------------------------------------------
 
@@ -374,6 +446,7 @@ class Bench:
         """Apply one action. People, searches and programs all come through here."""
 
         session = self.library.session(session_id)
+        bundle = self._bundle(session.experiment_digest)
         worker = self.inventory.get(session.worker)
         action = {
             "case": case,
@@ -403,14 +476,24 @@ class Bench:
                 error=error,
             )
         return StepRecord(
-            step=number, at=at, actor=actor, action=action, observation=observation, error=error
+            step=number,
+            at=at,
+            actor=actor,
+            action=action,
+            observation=observation,
+            verdict=judge(bundle, observation) if observation else None,
+            error=error,
         )
 
     def steps(self, session_id: str) -> list[StepRecord]:
-        """Return a recorded trajectory."""
+        """Return a recorded trajectory, with every reward checked again."""
 
-        self.library.session(session_id)
-        return [StepRecord.model_validate(item) for item in self.library.steps(session_id)]
+        bundle = self._bundle(self.library.session(session_id).experiment_digest)
+        found = [StepRecord.model_validate(item) for item in self.library.steps(session_id)]
+        for record in found:
+            if record.observation:
+                record.verdict = judge(bundle, record.observation)
+        return found
 
     def search(self, session_id: str, request: SearchRequest) -> Iterator[StepRecord]:
         """Let a seeded search act. It sees only what a person in the same seat would see."""
@@ -444,10 +527,11 @@ class Bench:
             )
 
         def worth(record: StepRecord) -> float:
-            score = record.observation.score if record.observation else None
-            if score is None or score.reward is None or not score.admissible:
+            # Only a reward that follows from its measurements may steer the search.
+            verdict = record.verdict
+            if verdict is None or verdict.reward is None or not verdict.admissible:
                 return -math.inf
-            return score.reward
+            return verdict.reward
 
         if request.method == "random":
             for index in range(request.steps):
@@ -571,13 +655,14 @@ class Bench:
                 condition="random_direction",
                 seed=derived_seed(bundle.plan.strategy.seed, f"evaluate/{case}"),
             )
+            assert record.verdict is not None
             results.append(
                 EvaluatedCase(
                     case=case,
                     observation=record.observation,
-                    random_reward=(
-                        control.observation.score.reward if control.observation else None
-                    ),
+                    verdict=record.verdict,
+                    random_verdict=control.verdict,
+                    random_reward=control.verdict.reward if control.verdict else None,
                 )
             )
         self.close_session(session_id)

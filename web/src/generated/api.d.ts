@@ -768,6 +768,9 @@ export interface components {
         /**
          * AppliedEdit
          * @description What was actually changed at one site.
+         *
+         *     An edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the
+         *     state that arrived as both its before and its after.
          */
         AppliedEdit: {
             /** After Sha256 */
@@ -1134,8 +1137,13 @@ export interface components {
             /** Case */
             case: string;
             observation: components["schemas"]["ObservationReply"];
-            /** Random Reward */
+            /**
+             * Random Reward
+             * @description The random edit's reward, only when it could be verified.
+             */
             random_reward?: number | null;
+            random_verdict?: components["schemas"]["ScoreVerdict"] | null;
+            verdict: components["schemas"]["ScoreVerdict"];
         };
         /**
          * Evaluation
@@ -1378,6 +1386,8 @@ export interface components {
             title: string;
             /** Trials */
             trials: number;
+            /** Watched */
+            watched: components["schemas"]["ObservationView"][];
         };
         /**
          * FieldDefinition
@@ -1856,6 +1866,12 @@ export interface components {
          * @description The same trial in two runs.
          */
         MatchedTrial: {
+            /**
+             * Basis
+             * @description Requested trials ask for the same edits. Performed trials ask for different ones, and come to the same computation once edits of strength zero are skipped.
+             * @enum {string}
+             */
+            basis: "requested" | "performed";
             /** Identical */
             identical: boolean;
             /** Label */
@@ -1866,10 +1882,17 @@ export interface components {
             left: number;
             /** Left Reward */
             left_reward: number | null;
+            left_verdict: components["schemas"]["ScoreVerdict"];
             /** Right */
             right: number;
             /** Right Reward */
             right_reward: number | null;
+            right_verdict: components["schemas"]["ScoreVerdict"];
+            /**
+             * Trusted
+             * @description False when either measurement is in doubt.
+             */
+            trusted: boolean;
         };
         /**
          * Measurements
@@ -2225,10 +2248,17 @@ export interface components {
             /** Edits */
             edits: components["schemas"]["AppliedEdit"][];
             /**
+             * Evidence
+             * @description Arrays the digest covers. Absent only in steps recorded before it was added.
+             */
+            evidence?: components["schemas"]["EvidenceReference"][] | null;
+            /**
              * Id
              * @default
              */
             id: string;
+            /** Identity Version */
+            identity_version?: (1 | 2) | null;
             measurements: components["schemas"]["Measurements"];
             /**
              * Protocol Version
@@ -2251,6 +2281,24 @@ export interface components {
             type: "observation";
             /** Update */
             update: number;
+        };
+        /**
+         * ObservationView
+         * @description One place whose activation every trial measures without changing it.
+         */
+        ObservationView: {
+            /** Anchor */
+            anchor: string;
+            /** Anchor Label */
+            anchor_label: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Projected */
+            projected: boolean;
+            /** Site */
+            site: string;
         };
         /**
          * OpenSessionRequest
@@ -2330,6 +2378,8 @@ export interface components {
             site_mode: string;
             /** Sites */
             sites: string[];
+            /** Source Place */
+            source_place?: string | null;
             /** Values */
             values: number[];
         };
@@ -2449,6 +2499,11 @@ export interface components {
              * @constant
              */
             format_version: 1;
+            /**
+             * Identity Version
+             * @description Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.
+             */
+            identity_version?: (1 | 2) | null;
             /** Measurement Key */
             measurement_key: string;
             measurements?: components["schemas"]["Measurements"] | null;
@@ -2475,7 +2530,10 @@ export interface components {
         ReceiptResponse: {
             /** Collected */
             collected: string[];
+            /** Conflicts */
+            conflicts: components["schemas"]["Receipt"][];
             receipt: components["schemas"]["Receipt"];
+            verdict: components["schemas"]["ScoreVerdict"];
         };
         /**
          * Relation
@@ -2571,6 +2629,11 @@ export interface components {
          * @description Two runs side by side.
          */
         RunComparison: {
+            /**
+             * Ambiguous
+             * @default 0
+             */
+            ambiguous: number;
             /** Differences */
             differences: components["schemas"]["AspectDifference"][];
             /** Largest Difference */
@@ -2855,6 +2918,21 @@ export interface components {
             conflicts: number;
             /** Created At */
             created_at: string;
+            /**
+             * Disputed
+             * @default 0
+             */
+            disputed: number;
+            /**
+             * Evidence Bytes
+             * @default 0
+             */
+            evidence_bytes: number;
+            /**
+             * Evidence Missing
+             * @default 0
+             */
+            evidence_missing: number;
             /** Experiment Digest */
             experiment_digest: string;
             /** Failed */
@@ -2877,11 +2955,16 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "queued" | "running" | "completed" | "interrupted" | "stopped" | "failed";
+            status: "queued" | "running" | "stopping" | "completed" | "interrupted" | "stopped" | "over_evidence_limit" | "failed";
             /** Title */
             title: string;
             /** Trials */
             trials: number;
+            /**
+             * Unscorable
+             * @default 0
+             */
+            unscorable: number;
             /** Worker */
             worker: string;
             /** Worker Label */
@@ -2954,6 +3037,40 @@ export interface components {
             probabilities: {
                 [key: string]: number;
             };
+        };
+        /**
+         * ScoreVerdict
+         * @description What a worker claimed, what its measurements support, and whether they agree.
+         */
+        ScoreVerdict: {
+            /**
+             * Admissible
+             * @default false
+             */
+            admissible: boolean;
+            /** Claimed Reward */
+            claimed_reward?: number | null;
+            /**
+             * Measurements Sound
+             * @description False when the measurements themselves are in doubt, not only the reward.
+             * @default true
+             */
+            measurements_sound: boolean;
+            /** Reasons */
+            reasons?: string[];
+            /** Recomputed Reward */
+            recomputed_reward?: number | null;
+            /**
+             * Reward
+             * @description The reward decisions may use. Absent unless verified.
+             */
+            reward?: number | null;
+            /**
+             * Status
+             * @description Unverified means there was not enough evidence to check, in either direction.
+             * @enum {string}
+             */
+            status: "verified" | "disputed" | "unverified";
         };
         /**
          * SearchRequest
@@ -3033,6 +3150,12 @@ export interface components {
             cases: number;
             /** Highest Reward */
             highest_reward: number;
+            /**
+             * Left Out
+             * @description Cases with no verified reward here.
+             * @default 0
+             */
+            left_out: number;
             /** Lowest Reward */
             lowest_reward: number;
             /** Mean Reward */
@@ -3107,6 +3230,8 @@ export interface components {
             pass_number: number;
             /** Point */
             point: string;
+            /** Point Label */
+            point_label: string;
         };
         /**
          * StartExperimentRunRequest
@@ -3139,6 +3264,7 @@ export interface components {
             observation?: components["schemas"]["ObservationReply"] | null;
             /** Step */
             step: number;
+            verdict?: components["schemas"]["ScoreVerdict"] | null;
         };
         /**
          * StepRequest
@@ -3269,6 +3395,8 @@ export interface components {
             error?: string | null;
             /** Index */
             index: number;
+            /** Key */
+            key: string;
             /** Observations */
             observations?: {
                 [key: string]: components["schemas"]["SiteMovement"];
@@ -3287,8 +3415,16 @@ export interface components {
             quantities?: {
                 [key: string]: number;
             };
-            /** Reward */
+            /**
+             * Reward
+             * @description Present only when it was verified.
+             */
             reward?: number | null;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
             /** Settings */
             settings: {
                 [key: string]: components["schemas"]["ParameterSetting"];
@@ -3298,6 +3434,7 @@ export interface components {
              * @enum {string}
              */
             status: "completed" | "failed" | "unscorable" | "waiting";
+            verdict?: components["schemas"]["ScoreVerdict"] | null;
         };
         /** ValidationError */
         ValidationError: {

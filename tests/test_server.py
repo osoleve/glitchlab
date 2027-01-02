@@ -360,6 +360,7 @@ async def test_checked_in_graph_templates_are_read_only(
         "phased-math-worksheet",
         "prompt-corruption-ab",
         "steering-a-word-meaning",
+        "two-edits-one-word",
         "two-model-synthesis",
     }
     assert loaded.status_code == 200

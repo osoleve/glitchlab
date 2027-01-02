@@ -6,8 +6,9 @@ import math
 from dataclasses import dataclass, field
 
 from .activation_engine import ActivationEngine, Location, RunResult, StateEdit, Vector
-from .bundle import ExperimentBundle, encode_array
-from .canonical import digest_of, sha256_hex
+from .bundle import ExperimentBundle
+from .canonical import sha256_hex
+from .evidence import array_digest, evidence_payload
 from .sampling import random_vector
 from .schema import (
     AppliedEdit,
@@ -22,7 +23,6 @@ from .schema import (
     SiteMovement,
     TokenMovement,
     Trial,
-    plain,
 )
 from .scoring import (
     distribution_drift,
@@ -32,6 +32,7 @@ from .scoring import (
     rescore,
     score_outcomes,
 )
+from .verification import result_digest
 
 
 def _norm(vector: Vector) -> float:
@@ -40,12 +41,6 @@ def _norm(vector: Vector) -> float:
 
 def _dot(left: Vector, right: Vector) -> float:
     return math.fsum(a * b for a, b in zip(left, right, strict=True))
-
-
-def array_digest(values: Vector) -> str:
-    """Hash an array as little-endian float64."""
-
-    return sha256_hex(encode_array(values, "float64"))
 
 
 @dataclass(frozen=True)
@@ -61,14 +56,7 @@ class TrialOutcome:
     def fingerprint(self) -> str:
         """Digest everything measured, leaving out timing and machine identity."""
 
-        return digest_of(
-            {
-                "edits": [plain(edit) for edit in self.edits],
-                "measurements": plain(self.measurements),
-                "score": plain(self.score),
-                "evidence": [plain(item) for item in self.evidence],
-            }
-        )
+        return result_digest(self.edits, self.measurements, self.score, self.evidence)
 
 
 @dataclass
@@ -202,6 +190,12 @@ class TrialRunner:
     def _edits(
         self, case: Case, settings: dict[str, ParameterSetting], *, self_patch: bool
     ) -> tuple[dict[Location, list[StateEdit]], list[tuple[Location, str, str, float]]]:
+        """Return the changes to schedule, and every place a setting names.
+
+        An edit of strength zero is named but never scheduled, so it cannot touch the state or
+        stop another edit at its place from being an exact copy.
+        """
+
         edits: dict[Location, list[StateEdit]] = {}
         owners: list[tuple[Location, str, str, float]] = []
         for parameter in self.plan.parameters:
@@ -213,6 +207,8 @@ class TrialRunner:
                 if self_patch:
                     own = self._capture(case.target, location)
                     edits[location] = [StateEdit("interpolate", 1.0, own)]
+                    continue
+                if setting.value == 0:
                     continue
                 if parameter.operation == "interpolate":
                     source = case.anchors[parameter.source_anchor or parameter.anchor].source
@@ -246,7 +242,9 @@ class TrialRunner:
             edits, owners = self._edits(
                 case, trial.settings, self_patch=trial.condition == "self_patch"
             )
-        request = {"readouts": [readout], "captures": list(watched.values())}
+        # A place without a scheduled change still has to report the state that arrived there.
+        idle = [location for location, *_ in owners if location not in edits]
+        request = {"readouts": [readout], "captures": [*watched.values(), *idle]}
         tokens = case.target.token_ids
         result = self.engine.run(self.model, tokens, edits=edits, **request)
         if trial.condition == "random_direction":
@@ -275,7 +273,7 @@ class TrialRunner:
         evidence: list[EvidenceReference] = []
 
         def keep(name: str, values: Vector) -> None:
-            payload = encode_array(values, "float64")
+            payload = evidence_payload(values)
             digest = sha256_hex(payload)
             arrays[digest] = ("float64", [len(values)], payload)
             evidence.append(
@@ -292,7 +290,11 @@ class TrialRunner:
         for before, after in result.applied.values():
             cost_parts.append(math.fsum((y - x) ** 2 for x, y in zip(before, after, strict=True)))
         for location, parameter_id, site_id, value in owners:
-            before, after = result.applied[location]
+            if value == 0 and trial.condition != "self_patch":
+                arrived = result.applied.get(location, (result.captures.get(location),))[0]
+                before = after = arrived
+            else:
+                before, after = result.applied[location]
             applied.append(
                 AppliedEdit(
                     parameter=parameter_id,

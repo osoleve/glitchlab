@@ -10,12 +10,14 @@ from typing import Any, Literal
 
 from ..engine import GraphEngine
 from ..models import GraphSpec
-from .bench import score_matches
-from .bundle import ExperimentBundle
-from .canonical import digest_of, sha256_hex
+from .bundle import ExperimentBundle, assemble
+from .canonical import sha256_hex
+from .evidence import evidence_sizes
 from .inspection import inspect_graph
 from .inventory import WorkerError, WorkerInventory, WorkerTransport
 from .schema import ModelDescriptor, Receipt, plain
+from .verification import judge
+from .worker import measurement_key
 
 TARGET = "Mira played the bass."
 SOURCE = "Mira caught the bass."
@@ -233,18 +235,74 @@ def _trials(session: _Session) -> str:
         assert receipt is not None
         _need(receipt.status == "completed", f"Trial {trial.index}: {receipt.error}")
         _need(receipt.trial == trial, f"Trial {trial.index} came back as a different trial.")
+        verdict = judge(bundle, receipt)
+        _need(verdict.status == "verified", f"Trial {trial.index}: {' '.join(verdict.reasons)}")
         _need(
-            score_matches(bundle, receipt.measurements, receipt.score),
-            f"Trial {trial.index}'s reward does not follow from its measurements.",
+            receipt.measurement_key == measurement_key(bundle, trial),
+            f"Trial {trial.index}'s measurement key does not follow the published recipe.",
         )
-        content = {
-            "edits": [plain(item) for item in receipt.edits],
-            "measurements": plain(receipt.measurements),
-            "score": plain(receipt.score),
-            "evidence": [plain(item) for item in receipt.evidence],
-        }
-        _need(digest_of(content) == receipt.result_sha256, "A result digest is wrong.")
+        _need(
+            {item.name: item.bytes for item in receipt.evidence}
+            == evidence_sizes(bundle.plan, trial),
+            f"Trial {trial.index} did not return exactly the arrays it was asked to keep.",
+        )
     return f"{len(session.receipts)} trials, every reward recomputed"
+
+
+def _stopping(session: _Session) -> str:
+    """Check that status answers mid-run and that a cancel covers only what came before it."""
+
+    keys = list(session.ready.trial_by_key)
+    request = {
+        "type": "execute",
+        "run_id": "conformance-stop",
+        "experiment_digest": session.ready.digest,
+        "trial_keys": keys,
+        "attempt_id": "conformance",
+    }
+    ending, heard = None, None
+    for reply in session.worker.stream(request):
+        if reply.type == "trial_started" and heard is None:
+            about = {"run_id": "conformance-stop"}
+            status = session.worker.request({"type": "status", **about})
+            _need(status.known, "Status does not know a run that is under way.")
+            heard = session.worker.request({"type": "cancel", **about})
+        if reply.type == "executed":
+            ending = reply
+    _need(ending is not None, "The run never reported that it had ended.")
+    assert ending is not None and heard is not None
+    if heard.pending:
+        _need(ending.cancelled, "A cancel was heard and never took effect.")
+    idle = session.worker.request({"type": "cancel", "run_id": "conformance-stop"})
+    _need(not idle.pending, "A cancel with nothing to stop says something is pending.")
+    rest = session.execute("conformance-stop", keys)
+    _need(set(rest) == set(keys), "An old cancel stopped work that was asked for later.")
+    return f"stopped after {ending.committed} of {len(keys)}, then finished"
+
+
+def _unsupported(session: _Session) -> str:
+    """Ask for a point the model does not have."""
+
+    bundle = session.ready
+    sites = [site.model_copy(update={"point": "no_such_point"}) for site in bundle.plan.sites]
+    strange = assemble(
+        bundle.plan.model_copy(update={"sites": sites}),
+        bundle.cases,
+        bundle.trials,
+        {},
+        bundle.manifest.annotations,
+    )
+    for path, payload in strange.files.items():
+        if path != "manifest.json":
+            session.worker.request(
+                {
+                    "type": "stage",
+                    "sha256": sha256_hex(payload),
+                    "data_base64": base64.b64encode(payload).decode(),
+                }
+            )
+    session.refused("incompatible", {"type": "prepare", "manifest": plain(strange.manifest)})
+    return "an unknown point in a layer was refused before anything ran"
 
 
 def _controls(session: _Session) -> str:
@@ -371,6 +429,8 @@ CHECKS: list[tuple[str, Callable[[_Session], str]]] = [
     ("Tampered payloads are refused", _tampering),
     ("A good payload is accepted", _prepare),
     ("Every trial returns a sound receipt", _trials),
+    ("A point it lacks is refused", _unsupported),
+    ("Stopping is honest", _stopping),
     ("Controls leave the model alone", _controls),
     ("Trials do not affect each other", _order),
     ("Repeated requests are safe", _repeat),

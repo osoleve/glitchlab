@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..engine import GraphEngine
 from ..models import GraphSpec
+from .artifacts import artifact_digest, artifact_listing
 from .bench import Bench
 from .bundle import BundleError, ExperimentBundle, read_archive, read_directory, verify_files
 from .conformance import check_worker
@@ -24,6 +25,7 @@ from .results import (
     aspects,
     compare_runs,
     export_run,
+    load_record,
     read_results,
     read_run_archive,
     trial_label,
@@ -58,7 +60,7 @@ def _print_results(results: RunResults) -> None:
     print(f"{run.committed} of {run.trials} trials, {run.status}, on {run.worker_label}\n")
     for check in results.controls:
         print(f"{'ok ' if check.ok else '!! '}{check.message}")
-    sites = {site.id: f"L{site.layer_index}P{site.pass_number}" for site in experiment.sites}
+    sites = {site.id: site.label for site in experiment.sites}
     if results.settings:
         print("\nBest settings by mean reward")
     for item in results.settings[:10]:
@@ -67,6 +69,8 @@ def _print_results(results: RunResults) -> None:
             for setting in item.settings.values()
         )
         note = "" if item.admissible else "  (over a limit)"
+        if item.left_out:
+            note += f"  ({item.left_out} case(s) without a verified reward)"
         print(f"  {item.mean_reward:+8.3f}  {where}  over {item.cases} case(s){note}")
     print()
     for remark in results.remarks:
@@ -113,7 +117,7 @@ def _run(arguments: argparse.Namespace) -> int:
         run_id = bench.start(bundle, arguments.worker)
         bench.wait(run_id)
         run = bench.library.run(run_id)
-        _print_results(read_results(bundle, run, bench.library.receipts(run_id)))
+        _print_results(read_results(load_record(bench.library, run_id)))
         if run.message:
             print(run.message, file=sys.stderr)
         output = arguments.output or Path(f"{run_id}.zip")
@@ -124,18 +128,24 @@ def _run(arguments: argparse.Namespace) -> int:
 
 def _read(arguments: argparse.Namespace) -> int:
     archive = read_run_archive(arguments.run.read_bytes())
-    results = read_results(archive.bundle, archive.run, archive.receipts)
+    results = read_results(archive.record)
     if arguments.html:
         arguments.html.write_text(render_report(results), encoding="utf-8")
         print(arguments.html)
     elif arguments.trials:
         _print_title(results)
+        verdicts = archive.record.verdicts
         for receipt in archive.receipts:
-            reward = receipt.score.reward if receipt.score else None
-            text = "" if reward is None else f"{reward:+.4f}"
+            verdict = verdicts[receipt.trial_key]
+            text = "" if verdict.reward is None else f"{verdict.reward:+.4f}"
+            if receipt.status == "completed" and verdict.status != "verified":
+                text = verdict.status
             print(
                 f"{receipt.trial.index:5} {text:>10}  {trial_label(archive.bundle, receipt.trial)}"
             )
+            if verdict.status == "disputed":
+                for reason in verdict.reasons:
+                    print(f"{'':16}  {reason}")
     else:
         _print_results(results)
     return 0
@@ -147,6 +157,16 @@ def _conform(arguments: argparse.Namespace) -> int:
         failed = failed or finding.status != "passed"
         print(f"{finding.status:8} {finding.name}{f': {finding.detail}' if finding.detail else ''}")
     return int(failed)
+
+
+def _digest(arguments: argparse.Namespace) -> int:
+    root = arguments.folder
+    files = [path for pattern in arguments.files for path in root.glob(pattern) if path.is_file()]
+    listing = artifact_listing(root, dict.fromkeys(files))
+    for item in listing:
+        print(f"{item['sha256']}  {item['bytes']:>14,}  {item['path']}")
+    print(f"{artifact_digest(listing)}  {'':>14}  all {len(listing)} together")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -185,11 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             _print_comparison(
                 compare_runs(
                     *(
-                        (archive.run, archive.bundle, archive.receipts)
-                        for archive in (
-                            read_run_archive(path.read_bytes())
-                            for path in (values.left, values.right)
-                        )
+                        read_run_archive(path.read_bytes()).record
+                        for path in (values.left, values.right)
                     )
                 )
             )
@@ -200,6 +217,13 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("conform", help="check a worker against the protocol")
     command.add_argument("--worker", default="toy-float64")
     command.set_defaults(action=_conform)
+
+    command = commands.add_parser(
+        "digest", help="name a checkpoint or tokenizer by the contents of its files"
+    )
+    command.add_argument("folder", type=Path)
+    command.add_argument("files", nargs="+", help="patterns inside the folder, in quotes")
+    command.set_defaults(action=_digest)
 
     arguments = parser.parse_args(argv)
     try:

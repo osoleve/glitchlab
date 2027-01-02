@@ -32,7 +32,7 @@ def test_a_graph_file_can_be_compiled_run_and_read_from_a_terminal(
     assert main(["read", str(archive), "--trials"]) == 0
     printed = capsys.readouterr().out
     assert "[SIMULATED]" in printed
-    assert "Edit L2P2 at 1" in printed
+    assert "Edit Layer 2 · pass 2 · after the layer at 1" in printed
 
 
 async def test_the_conformance_kit_accepts_a_faithful_worker() -> None:

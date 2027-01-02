@@ -23,6 +23,7 @@ from .bundle import (
     encode_array,
 )
 from .canonical import digest_of, sha256_hex, token_digest
+from .evidence import MEGABYTE, megabytes, planned_bytes
 from .inventory import WorkerInventory
 from .sampling import derived_seed, uniform
 from .schema import (
@@ -55,8 +56,6 @@ from .schema import (
     plain,
 )
 from .scoring import comparison_groups, overlapping_members
-
-DTYPE_SIZES = {"bfloat16": 2, "float16": 2, "float32": 4, "float64": 8}
 
 
 class CompileIssue(BaseModel):
@@ -432,7 +431,7 @@ class _Compiler:
             "Keep",
         )
         max_evidence = int(
-            _number(self.config.get("max_evidence_mb", 256), "Most evidence") * 1024 * 1024
+            _number(self.config.get("max_evidence_mb", 256), "Most evidence") * MEGABYTE
         )
         trials = self._trials(sorted(search), parameters, strategy, controls, max_trials)
         multi = any(
@@ -466,13 +465,14 @@ class _Compiler:
             budget=Budget(max_trials=max_trials, max_evidence_bytes=max_evidence),
             retention=retention,
         )
-        evidence = evidence_bytes(plan, trials, self.descriptor.activation_dtype)
+        evidence = planned_bytes(plan, trials)
         if evidence > max_evidence:
             self.note(
                 "error",
                 "too_much_evidence",
-                f"This would keep about {evidence / 1048576:,.1f} MB of arrays, over the limit "
-                f"of {max_evidence / 1048576:,.0f} MB. Keep less, or raise the limit.",
+                f"This would keep {megabytes(evidence)} of arrays, over the limit of "
+                f"{megabytes(max_evidence)}. Keep less, or raise Most evidence to at least "
+                f"{math.ceil(evidence / MEGABYTE * 100) / 100:g}.",
             )
             self.stop_if_blocked()
         annotations = {
@@ -881,22 +881,6 @@ class _Compiler:
         return trials
 
 
-def evidence_bytes(plan: ExperimentPlan, trials: list[Trial], dtype: str) -> int:
-    """Estimate how many bytes of arrays a run will keep."""
-
-    if plan.retention == "scores":
-        return 0
-    size = DTYPE_SIZES.get(dtype, 8)
-    vector = plan.model.width * size
-    total = 0
-    for trial in trials:
-        total += sum(2 * vector * len(item.sites) for item in trial.settings.values())
-        total += 2 * vector * len(plan.observations)
-        if plan.retention == "distributions":
-            total += 2 * plan.model.vocabulary_size * size
-    return total
-
-
 def eligibility(bundle: ExperimentBundle, inventory: WorkerInventory) -> list[WorkerEligibility]:
     """Ask which configured workers could run a bundle."""
 
@@ -973,9 +957,7 @@ def report_for(
         ],
         outcomes={item.id: labels.get(item.id, item.id) for item in bundle.plan.readout.outcomes},
         has_objective=bundle.plan.objective is not None,
-        evidence_bytes=evidence_bytes(
-            bundle.plan, bundle.trials, found.activation_dtype if found else "float64"
-        ),
+        evidence_bytes=planned_bytes(bundle.plan, bundle.trials),
         workers=workers,
     )
 

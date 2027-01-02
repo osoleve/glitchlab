@@ -198,7 +198,7 @@
       },
       "AppliedEdit": {
         "additionalProperties": false,
-        "description": "What was actually changed at one site.",
+        "description": "What was actually changed at one site.\n\nAn edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the\nstate that arrived as both its before and its after.",
         "properties": {
           "after_sha256": {
             "pattern": "^[0-9a-f]{64}$",
@@ -1010,12 +1010,27 @@
                 "type": "null"
               }
             ],
+            "description": "The random edit's reward, only when it could be verified.",
             "title": "Random Reward"
+          },
+          "random_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
           }
         },
         "required": [
           "case",
-          "observation"
+          "observation",
+          "verdict"
         ],
         "title": "EvaluatedCase",
         "type": "object"
@@ -1589,6 +1604,13 @@
           "trials": {
             "title": "Trials",
             "type": "integer"
+          },
+          "watched": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationView"
+            },
+            "title": "Watched",
+            "type": "array"
           }
         },
         "required": [
@@ -1608,6 +1630,7 @@
           "components",
           "constraints",
           "observations",
+          "watched",
           "has_objective",
           "retention",
           "strategy",
@@ -2661,6 +2684,15 @@
       "MatchedTrial": {
         "description": "The same trial in two runs.",
         "properties": {
+          "basis": {
+            "description": "Requested trials ask for the same edits. Performed trials ask for different ones, and come to the same computation once edits of strength zero are skipped.",
+            "enum": [
+              "requested",
+              "performed"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
           "identical": {
             "title": "Identical",
             "type": "boolean"
@@ -2688,6 +2720,9 @@
             ],
             "title": "Left Reward"
           },
+          "left_verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          },
           "right": {
             "title": "Right",
             "type": "integer"
@@ -2702,6 +2737,14 @@
               }
             ],
             "title": "Right Reward"
+          },
+          "right_verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          },
+          "trusted": {
+            "description": "False when either measurement is in doubt.",
+            "title": "Trusted",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2710,6 +2753,10 @@
           "right",
           "left_reward",
           "right_reward",
+          "left_verdict",
+          "right_verdict",
+          "basis",
+          "trusted",
           "largest_difference",
           "identical"
         ],
@@ -3475,10 +3522,40 @@
             "title": "Edits",
             "type": "array"
           },
+          "evidence": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceReference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Arrays the digest covers. Absent only in steps recorded before it was added.",
+            "title": "Evidence"
+          },
           "id": {
             "default": "",
             "title": "Id",
             "type": "string"
+          },
+          "identity_version": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Version"
           },
           "measurements": {
             "$ref": "#/components/schemas/Measurements"
@@ -3528,6 +3605,45 @@
           "duration_ms"
         ],
         "title": "ObservationReply",
+        "type": "object"
+      },
+      "ObservationView": {
+        "description": "One place whose activation every trial measures without changing it.",
+        "properties": {
+          "anchor": {
+            "title": "Anchor",
+            "type": "string"
+          },
+          "anchor_label": {
+            "title": "Anchor Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "projected": {
+            "title": "Projected",
+            "type": "boolean"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "site",
+          "anchor",
+          "anchor_label",
+          "projected"
+        ],
+        "title": "ObservationView",
         "type": "object"
       },
       "OpenSessionRequest": {
@@ -3728,6 +3844,17 @@
             },
             "title": "Sites",
             "type": "array"
+          },
+          "source_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Place"
           },
           "values": {
             "items": {
@@ -4018,6 +4145,22 @@
             "title": "Format Version",
             "type": "integer"
           },
+          "identity_version": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.",
+            "title": "Identity Version"
+          },
           "measurement_key": {
             "pattern": "^[0-9a-f]{64}$",
             "title": "Measurement Key",
@@ -4098,12 +4241,24 @@
             "title": "Collected",
             "type": "array"
           },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Receipt"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
           "receipt": {
             "$ref": "#/components/schemas/Receipt"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
           }
         },
         "required": [
           "receipt",
+          "verdict",
+          "conflicts",
           "collected"
         ],
         "title": "ReceiptResponse",
@@ -4302,6 +4457,11 @@
       "RunComparison": {
         "description": "Two runs side by side.",
         "properties": {
+          "ambiguous": {
+            "default": 0,
+            "title": "Ambiguous",
+            "type": "integer"
+          },
           "differences": {
             "items": {
               "$ref": "#/components/schemas/AspectDifference"
@@ -4947,6 +5107,21 @@
             "title": "Created At",
             "type": "string"
           },
+          "disputed": {
+            "default": 0,
+            "title": "Disputed",
+            "type": "integer"
+          },
+          "evidence_bytes": {
+            "default": 0,
+            "title": "Evidence Bytes",
+            "type": "integer"
+          },
+          "evidence_missing": {
+            "default": 0,
+            "title": "Evidence Missing",
+            "type": "integer"
+          },
           "experiment_digest": {
             "title": "Experiment Digest",
             "type": "string"
@@ -4994,9 +5169,11 @@
             "enum": [
               "queued",
               "running",
+              "stopping",
               "completed",
               "interrupted",
               "stopped",
+              "over_evidence_limit",
               "failed"
             ],
             "title": "Status",
@@ -5008,6 +5185,11 @@
           },
           "trials": {
             "title": "Trials",
+            "type": "integer"
+          },
+          "unscorable": {
+            "default": 0,
+            "title": "Unscorable",
             "type": "integer"
           },
           "worker": {
@@ -5221,6 +5403,78 @@
         "title": "ScoreSet",
         "type": "object"
       },
+      "ScoreVerdict": {
+        "description": "What a worker claimed, what its measurements support, and whether they agree.",
+        "properties": {
+          "admissible": {
+            "default": false,
+            "title": "Admissible",
+            "type": "boolean"
+          },
+          "claimed_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Reward"
+          },
+          "measurements_sound": {
+            "default": true,
+            "description": "False when the measurements themselves are in doubt, not only the reward.",
+            "title": "Measurements Sound",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "recomputed_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recomputed Reward"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reward decisions may use. Absent unless verified.",
+            "title": "Reward"
+          },
+          "status": {
+            "description": "Unverified means there was not enough evidence to check, in either direction.",
+            "enum": [
+              "verified",
+              "disputed",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ScoreVerdict",
+        "type": "object"
+      },
       "SearchRequest": {
         "description": "Let a simple search choose the actions instead of a person.",
         "properties": {
@@ -5375,6 +5629,12 @@
           "highest_reward": {
             "title": "Highest Reward",
             "type": "number"
+          },
+          "left_out": {
+            "default": 0,
+            "description": "Cases with no verified reward here.",
+            "title": "Left Out",
+            "type": "integer"
           },
           "lowest_reward": {
             "title": "Lowest Reward",
@@ -5557,6 +5817,10 @@
           "point": {
             "title": "Point",
             "type": "string"
+          },
+          "point_label": {
+            "title": "Point Label",
+            "type": "string"
           }
         },
         "required": [
@@ -5564,7 +5828,8 @@
           "label",
           "layer_index",
           "pass_number",
-          "point"
+          "point",
+          "point_label"
         ],
         "title": "SiteView",
         "type": "object"
@@ -5655,6 +5920,16 @@
           "step": {
             "title": "Step",
             "type": "integer"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5897,6 +6172,10 @@
             "title": "Index",
             "type": "integer"
           },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
           "observations": {
             "additionalProperties": {
               "$ref": "#/components/schemas/SiteMovement"
@@ -5938,7 +6217,13 @@
                 "type": "null"
               }
             ],
+            "description": "Present only when it was verified.",
             "title": "Reward"
+          },
+          "seed": {
+            "default": 0,
+            "title": "Seed",
+            "type": "integer"
           },
           "settings": {
             "additionalProperties": {
@@ -5956,10 +6241,21 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "index",
+          "key",
           "case",
           "condition",
           "pair",

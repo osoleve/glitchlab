@@ -64,7 +64,7 @@
     },
     "AppliedEdit": {
       "additionalProperties": false,
-      "description": "What was actually changed at one site.",
+      "description": "What was actually changed at one site.\n\nAn edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the\nstate that arrived as both its before and its after.",
       "properties": {
         "after_sha256": {
           "pattern": "^[0-9a-f]{64}$",
@@ -216,7 +216,7 @@
     },
     "CancelledReply": {
       "additionalProperties": false,
-      "description": "Reply to ``cancel``.",
+      "description": "Reply to ``cancel``: the request was heard. It is not proof that anything has stopped.",
       "properties": {
         "id": {
           "default": "",
@@ -234,6 +234,12 @@
           ],
           "default": null,
           "title": "Last Committed"
+        },
+        "pending": {
+          "default": false,
+          "description": "Work was queued or running. It has ended once its ``executed`` reply arrives.",
+          "title": "Pending",
+          "type": "boolean"
         },
         "protocol_version": {
           "const": 1,
@@ -519,10 +525,11 @@
     },
     "ExecutedReply": {
       "additionalProperties": false,
-      "description": "Last reply to ``execute``.",
+      "description": "Last reply to ``execute``. Nothing more will be computed for this request.\n\n``committed`` can be lower than asked when a cancel took effect, or when the worker needs its\narrays collected before it can hold more.",
       "properties": {
         "cancelled": {
           "default": false,
+          "description": "A cancel has finished taking effect on this request.",
           "title": "Cancelled",
           "type": "boolean"
         },
@@ -937,10 +944,42 @@
           "title": "Edits",
           "type": "array"
         },
+        "evidence": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EvidenceReference"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Arrays the digest covers. Absent only in steps recorded before it was added.",
+          "title": "Evidence"
+        },
         "id": {
           "default": "",
           "title": "Id",
           "type": "string"
+        },
+        "identity_version": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Identity Version"
         },
         "measurements": {
           "$ref": "#/$defs/Measurements"
@@ -1211,6 +1250,23 @@
           "default": 1,
           "title": "Format Version",
           "type": "integer"
+        },
+        "identity_version": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.",
+          "title": "Identity Version"
         },
         "measurement_key": {
           "pattern": "^[0-9a-f]{64}$",
@@ -1694,7 +1750,7 @@
     },
     "StatusReply": {
       "additionalProperties": false,
-      "description": "Reply to ``status``.",
+      "description": "Reply to ``status``, which answers even while a trial is computing.",
       "properties": {
         "committed": {
           "additionalProperties": {
@@ -1733,6 +1789,19 @@
         },
         "run_id": {
           "title": "Run Id",
+          "type": "string"
+        },
+        "state": {
+          "default": "unknown",
+          "description": "Cancelling lasts from the acknowledgement until the last request has ended.",
+          "enum": [
+            "unknown",
+            "idle",
+            "queued",
+            "running",
+            "cancelling"
+          ],
+          "title": "State",
           "type": "string"
         },
         "type": {
