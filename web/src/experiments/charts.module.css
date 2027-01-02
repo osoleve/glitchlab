@@ -42,16 +42,16 @@
 .legend i {
   width: 14px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .legend i.is-muted {
-  background: #5d5565;
+  background: var(--rule);
 }
 
 .plot {
   position: relative;
-  border-radius: 4px;
+  border-radius: 0;
   cursor: crosshair;
   outline: 0;
 }
@@ -72,11 +72,11 @@
 }
 
 .grid {
-  stroke: #28222d;
+  stroke: var(--border-soft);
 }
 
 .zero {
-  stroke: #544b5b;
+  stroke: var(--rule);
 }
 
 .reference {
@@ -86,7 +86,7 @@
 }
 
 .crosshair {
-  stroke: #7b7183;
+  stroke: var(--muted);
 }
 
 .line {
@@ -97,7 +97,7 @@
 }
 
 .is-context .line {
-  stroke: #4d4555;
+  stroke: var(--rule);
   stroke-width: 1.5;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .plot circle {
-  stroke: var(--bench-surface, #141117);
+  stroke: var(--bench-surface, var(--border-soft));
   stroke-width: 2;
 }
 
@@ -117,10 +117,10 @@
   max-width: 260px;
   padding: 8px 10px;
   pointer-events: none;
-  background: #241e29;
-  border: 1px solid #4a4052;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--panel-hover);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: 0 8px 24px rgba(16, 40, 30, 0.158);
 }
 
 .tooltip small {
@@ -139,7 +139,7 @@
   width: 12px;
   height: 3px;
   align-self: center;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .tooltip b {
@@ -165,7 +165,7 @@
 .scale i {
   width: 90px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .heat-scroll {
@@ -200,7 +200,7 @@
   height: 40px;
   padding: 0 4px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 0;
   font: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -208,7 +208,7 @@
 
 .heat button.is-missing {
   color: var(--muted);
-  background: #1c1820;
+  background: var(--panel-raised);
 }
 
 .heat button:hover {

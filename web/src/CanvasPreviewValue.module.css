@@ -4,9 +4,9 @@
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  background: #0e0b10;
-  border: 1px solid #342d38;
-  border-radius: 3px 3px 8px 3px;
+  background: var(--well);
+  border: 1px solid var(--border);
+  border-radius: 0;
 }
 
 .canvas-preview-value header {
@@ -15,16 +15,16 @@
   justify-content: space-between;
   gap: 6px;
   padding: 5px 7px;
-  color: #8f8395;
-  border-bottom: 1px solid #2d2731;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 6px;
+  font-size: 9.5px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .canvas-preview-value header em {
-  color: #a48862;
+  color: var(--gold-ink);
   font-style: normal;
 }
 
@@ -33,9 +33,9 @@
   margin: 0;
   padding: 8px;
   overflow: auto;
-  color: #e9e2eb;
+  color: var(--text);
   font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
-  font-size: 9px;
+  font-size: 9.5px;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;

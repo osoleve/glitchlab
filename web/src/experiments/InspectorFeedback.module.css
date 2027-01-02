@@ -27,11 +27,11 @@
 }
 
 .feedback .is-error svg {
-  color: #f08a90;
+  color: var(--red-ink);
 }
 
 .feedback .is-warning svg {
-  color: #fbb315;
+  color: var(--gold-ink);
 }
 
 .feedback .is-info {

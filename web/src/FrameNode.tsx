@@ -6,11 +6,11 @@ import { moduleClassNames as cx } from "./moduleClassNames";
 import type { FrameColor, WorkflowFrame } from "./types";
 
 const COLORS: Array<{ name: FrameColor; value: string }> = [
-  { name: "violet", value: "#a98bf4" },
-  { name: "teal", value: "#5ec5bb" },
-  { name: "amber", value: "#e2aa5f" },
-  { name: "rose", value: "#e2768e" },
-  { name: "slate", value: "#8492ad" },
+  { name: "violet", value: "#7a55a8" },
+  { name: "teal", value: "#138759" },
+  { name: "amber", value: "#e6a536" },
+  { name: "rose", value: "#e25c39" },
+  { name: "slate", value: "#6b7d73" },
 ];
 
 export function WorkflowFrameNode({ data, selected }: NodeProps<WorkflowFrame>) {

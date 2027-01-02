@@ -630,26 +630,26 @@ export function GraphCanvas({
         minZoom={0.32}
         maxZoom={1.7}
         deleteKeyCode={savingGraph ? null : ["Backspace", "Delete"]}
-        colorMode="dark"
-        connectionLineStyle={{ stroke: "#b8a4e6", strokeWidth: 2 }}
+        colorMode="light"
+        connectionLineStyle={{ stroke: "#136446", strokeWidth: 2 }}
         connectionLineType={edgeRouting as ConnectionLineType}
         proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Lines} gap={32} size={0.7} color="#292633" />
+        <Background variant={BackgroundVariant.Dots} gap={24} size={1.6} color="#b9c6b8" />
         <MiniMap
           nodeColor={(node) => {
             if (node.type === "workflowFrame") return "rgba(169, 139, 244, 0.24)";
-            if (node.type === "workflowNote") return "#e2aa5f";
+            if (node.type === "workflowNote") return "#e6a536";
             const category = (node.data as WorkflowNode["data"]).definition.category;
             return category === "Glitchlings"
-              ? "#e2767f"
+              ? "#e25c39"
               : category === "Models"
-                ? "#a98bf4"
+                ? "#75509c"
                 : category === "Experiment"
-                  ? "#e2a15c"
-                  : "#5aa9a2";
+                  ? "#138759"
+                  : "#9da99d";
           }}
-          maskColor="rgba(10, 9, 13, 0.78)"
+          maskColor="rgba(223, 234, 221, 0.72)"
           pannable
           zoomable
         />

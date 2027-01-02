@@ -328,7 +328,6 @@ export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
         handleClassName={cx(styles, "workflow-resize-handle")}
         lineClassName={cx(styles, "workflow-resize-line")}
       />
-      <div className={cx(styles, "node-thread")} aria-hidden="true" />
       <header className={cx(styles, "node-header")}>
         <span className={cx(styles, "node-icon")} aria-hidden="true">
           <Icon size={16} strokeWidth={1.8} />

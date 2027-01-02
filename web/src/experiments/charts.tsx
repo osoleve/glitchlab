@@ -347,7 +347,7 @@ export function VisitHeatmap({
                             ? undefined
                             : {
                                 background: color(cell.value, limit),
-                                color: strong ? "#0d0b10" : "#f0edf3",
+                                color: strong ? "#fffef3" : "#10281e",
                               }
                         }
                         className={cx(styles, cell.value === undefined && "is-missing")}

@@ -1,14 +1,14 @@
 import type { ValueType, WireColor, WirePresentation, WorkflowEdge, WorkflowNode } from "./types";
 
 export const WIRE_COLOR_VALUES: Record<WireColor, string> = {
-  slate: "#8f8796",
-  amber: "#d9aa63",
-  cyan: "#62bfd1",
-  teal: "#5fc1aa",
-  violet: "#ae91e6",
-  coral: "#e47f79",
-  blue: "#6f9fe1",
-  rose: "#d986ae",
+  slate: "#6b7d73",
+  amber: "#b9790a",
+  cyan: "#1b8a99",
+  teal: "#138759",
+  violet: "#7a55a8",
+  coral: "#d9532f",
+  blue: "#2b70b3",
+  rose: "#b5437f",
 };
 
 export const WIRE_COLOR_OPTIONS: Array<{ value: WireColor; label: string }> = [

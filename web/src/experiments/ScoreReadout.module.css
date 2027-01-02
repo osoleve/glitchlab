@@ -39,12 +39,12 @@
 
 .hollow {
   fill: var(--bench-surface);
-  stroke: #b9b1bf;
+  stroke: var(--muted);
   stroke-width: 2;
 }
 
 .solid {
-  fill: #b9b1bf;
+  fill: var(--text-soft);
 }
 
 .dot {
@@ -90,7 +90,7 @@
 }
 
 .grid {
-  stroke: #28222d;
+  stroke: var(--border-soft);
 }
 
 .axis text {
@@ -111,7 +111,7 @@
   position: relative;
   height: 22px;
   margin: 2px 10px 0;
-  background: linear-gradient(#37303e, #37303e) center / 100% 2px no-repeat;
+  background: linear-gradient(var(--panel-active), var(--panel-active)) center / 100% 2px no-repeat;
 }
 
 .track i {
@@ -130,7 +130,7 @@
   width: 10px;
   height: 10px;
   background: var(--bench-surface);
-  border: 2px solid #b9b1bf;
+  border: 2px solid var(--muted);
   border-radius: 50%;
 }
 
@@ -185,20 +185,20 @@
   position: relative;
   height: 8px;
   margin: 4px 0 2px;
-  background: linear-gradient(#6b6173, #6b6173) center / 1px 100% no-repeat;
+  background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat;
 }
 
 .bar i {
   position: absolute;
   top: 0;
   height: 8px;
-  background: #338ced;
-  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+  border-radius: 0;
 }
 
 .bar i.is-cost {
-  background: #eb6263;
-  border-radius: 4px 0 0 4px;
+  background: var(--red);
+  border-radius: 0;
 }
 
 .limit {
@@ -210,7 +210,7 @@
 }
 
 .limit.is-broken {
-  color: #f6cf85;
+  color: var(--gold-ink);
 }
 
 .tokens table {
@@ -251,12 +251,12 @@
   height: 4px;
   min-width: 1px;
   margin: 2px 0;
-  background: #b9b1bf;
-  border-radius: 0 2px 2px 0;
+  background: var(--text-soft);
+  border-radius: 0;
 }
 
 .pair i:first-child {
-  background: #5d5565;
+  background: var(--rule);
 }
 
 .goal-axis {

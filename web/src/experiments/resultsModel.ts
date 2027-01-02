@@ -164,7 +164,7 @@ export function responseSeries(
     {
       id: "edit",
       label: name(place),
-      color: "#e2a15c",
+      color: "#138759",
       points: curve(rows, parameter, place, measure),
     },
     ...(random.length > 0
@@ -172,7 +172,7 @@ export function responseSeries(
           {
             id: "random",
             label: "Random push of the same size",
-            color: "#9887ef",
+            color: "#8f5bb8",
             points: random,
           },
         ]
@@ -254,28 +254,28 @@ export function settingText(
 /** Blue above zero, red below it, and gray in the middle, by distance from zero. */
 export function divergingColor(value: number, limit: number): string {
   const share = limit > 0 ? Math.min(1, Math.abs(value) / limit) : 0;
-  const pole = value >= 0 ? "#338ced" : "#eb6263";
-  return `color-mix(in oklab, ${pole} ${Math.round(share * 100)}%, #37323c)`;
+  const pole = value >= 0 ? "#2b78c2" : "#d9532f";
+  return `color-mix(in oklab, ${pole} ${Math.round(share * 100)}%, #e4e5db)`;
 }
 
 /** One hue, from the surface up. */
 export function amountColor(value: number, limit: number): string {
   const share = limit > 0 ? Math.min(1, Math.max(0, value) / limit) : 0;
-  return `color-mix(in oklab, #84b9f3 ${Math.round(share * 100)}%, #1d2b3d)`;
+  return `color-mix(in oklab, #126447 ${Math.round(share * 100)}%, #e7eddf)`;
 }
 
 /** Word groups keep one color everywhere, in a fixed order checked for color blindness. */
 const SERIES = [
-  "#338ced",
-  "#e76624",
-  "#00a888",
-  "#d28e05",
-  "#e24d8b",
-  "#0aac23",
-  "#9887ef",
-  "#eb6263",
+  "#138759",
+  "#8f5bb8",
+  "#dd5a33",
+  "#2b78c2",
+  "#b27c00",
+  "#c2468a",
+  "#5f8f1f",
+  "#6a5fc1",
 ];
 
 export function outcomeColor(experiment: ExperimentView, id: string): string {
-  return SERIES[Object.keys(experiment.outcomes).indexOf(id)] ?? "#8d8594";
+  return SERIES[Object.keys(experiment.outcomes).indexOf(id)] ?? "#6b7d73";
 }

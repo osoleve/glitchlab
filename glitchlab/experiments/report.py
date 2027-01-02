@@ -7,10 +7,8 @@ from html import escape
 from .results import RunResults, TrialRow
 
 STYLE = """
-:root{color-scheme:light dark;--ink:#1d2330;--dim:#5b6475;--line:#d9dee8;--page:#fff;--mark:#2463c9;
---good:#1c7a45;--bad:#b3372f;--band:#f4f6fa}
-@media(prefers-color-scheme:dark){:root{--ink:#e7ebf3;--dim:#9aa5b8;--line:#333c4c;--page:#12161e;
---mark:#7fb0ff;--good:#67cf95;--bad:#ff9087;--band:#1a202b}}
+:root{color-scheme:light;--ink:#10281e;--dim:#50655a;--line:#bcc6b8;--page:#f5f4eb;--mark:#126447;
+--good:#126447;--bad:#a2361a;--band:#dfeadd}
 body{font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--page);max-width:62rem;
 margin:2rem auto;padding:0 1.25rem}h1{font-size:1.5rem;margin:0 0 .25rem}h2{font-size:1.05rem;
 margin:2rem 0 .5rem}p{margin:.35rem 0;max-width:44rem}.dim{color:var(--dim)}

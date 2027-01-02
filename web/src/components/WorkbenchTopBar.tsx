@@ -11,6 +11,7 @@ import {
   Undo2,
 } from "lucide-react";
 import styles from "../App.module.css";
+import logo from "../assets/logo.svg";
 import { moduleClassNames as cx } from "../moduleClassNames";
 import type { CatalogResponse, GraphDocument, WorkflowSpec } from "../types";
 
@@ -80,15 +81,8 @@ export function WorkbenchTopBar({
         title="Wake the loom"
         onClick={onToggleAfterHours}
       >
-        <div className={cx(styles, "brand-mark")} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <span className={cx(styles, "brand-copy")}>
-          <strong>Glitchlab</strong>
-          <small>{afterHours ? "the loom hums back" : "after hours"}</small>
-        </span>
+        <img src={logo} alt="Glitchlab" />
+        <small>{afterHours ? "the loom hums back" : "workbench"}</small>
       </button>
       <div className={cx(styles, "graph-title")}>
         <span className={cx(styles, "graph-title-label")}>

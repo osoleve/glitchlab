@@ -6,14 +6,11 @@
   min-height: calc(var(--node-base-height) + var(--port-rows) * 28px);
   padding: 12px 14px 10px 16px;
   overflow: visible;
-  color: #e3dde6;
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.018), transparent 46%), rgba(26, 22, 30, 0.985);
-  border: 1px solid #3c3541;
-  border-radius: 5px 5px 13px 5px;
-  box-shadow:
-    0 18px 38px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  color: var(--text);
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: 0 18px 38px rgba(16, 40, 30, 0.084);
   animation: var(--workflow-node-animation);
   transition:
     border-color 130ms ease,
@@ -100,19 +97,17 @@
 }
 
 .workflow-resize-line:hover {
-  --resize-line-color: color-mix(in srgb, var(--accent) 84%, #efe3ef);
+  --resize-line-color: color-mix(in srgb, var(--accent) 84%, var(--muted));
 }
 
 .workflow-resize-handle {
   z-index: 5;
   width: 9px !important;
   height: 9px !important;
-  background: #17131a !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 78%, #f3e7f2) !important;
-  border-radius: 2px !important;
-  box-shadow:
-    0 0 0 2px #17131a,
-    0 0 9px color-mix(in srgb, var(--accent) 24%, transparent);
+  background: var(--panel) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 78%, var(--muted)) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 2px var(--border-soft);
   transition:
     width 110ms ease,
     height 110ms ease,
@@ -126,31 +121,29 @@
 }
 
 .workflow-node:hover {
-  border-color: #5a4e5e;
+  border-color: var(--rule);
   transform: translateY(-1px);
 }
 
 .workflow-node.is-selected {
-  border-color: color-mix(in srgb, var(--accent) 72%, #eee0ee);
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--muted));
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
-    0 20px 42px rgba(0, 0, 0, 0.32),
-    0 0 28px color-mix(in srgb, var(--accent) 9%, transparent);
+    0 20px 42px rgba(16, 40, 30, 0.112);
 }
 
 .workflow-node.execution-scope-required {
-  border-color: color-mix(in srgb, var(--accent) 56%, #8e789e);
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--green));
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent),
-    0 18px 38px rgba(0, 0, 0, 0.28);
+    0 18px 38px rgba(16, 40, 30, 0.098);
 }
 
 .workflow-node.execution-scope-target {
-  border-color: color-mix(in srgb, var(--accent) 62%, #ead8f3);
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--muted));
   box-shadow:
-    0 0 0 2px rgba(212, 176, 236, 0.24),
-    0 20px 44px rgba(0, 0, 0, 0.34),
-    0 0 30px color-mix(in srgb, var(--accent) 15%, transparent);
+    0 0 0 2px color-mix(in srgb, var(--green) 24%, transparent),
+    0 20px 44px rgba(16, 40, 30, 0.119);
 }
 
 .workflow-node.execution-scope-target::after {
@@ -158,14 +151,14 @@
   top: -8px;
   right: 10px;
   padding: 2px 6px;
-  color: #efe3f4;
-  background: #4d3e58;
-  border: 1px solid #806c91;
-  border-radius: 2px;
+  color: var(--text);
+  background: var(--green-wash);
+  border: 1px solid var(--green);
+  border-radius: 0;
   content: "target";
   font-family: var(--mono);
-  font-size: 7px;
-  letter-spacing: 0.08em;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -177,23 +170,6 @@
 .workflow-node.execution-scope-unrelated:hover,
 .workflow-node.execution-scope-unrelated.is-selected {
   opacity: 0.72;
-}
-
-.node-thread {
-  position: absolute;
-  top: 9px;
-  bottom: 10px;
-  left: 0;
-  width: 3px;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--accent) 0,
-    var(--accent) 6px,
-    transparent 6px,
-    transparent 9px
-  );
-  border-radius: 0 3px 3px 0;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 36%, transparent));
 }
 
 .node-header {
@@ -215,16 +191,16 @@
   height: 24px;
   padding: 0;
   place-items: center;
-  color: #8c8291;
-  background: #171319;
-  border: 1px solid #3b3340;
-  border-radius: 3px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0;
   cursor: pointer;
 }
 
 .canvas-preview-toggle:hover {
-  color: #eee5f0;
-  border-color: color-mix(in srgb, var(--accent) 64%, #4e4553);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 64%, var(--rule));
 }
 
 .node-icon {
@@ -232,10 +208,9 @@
   width: 32px;
   height: 32px;
   place-items: center;
-  color: color-mix(in srgb, var(--accent) 62%, #ddd3df);
-  background: #211c24;
-  border: 1px solid #443a48;
-  border-radius: 4px 4px 9px 4px;
+  color: var(--on-action);
+  background: var(--accent);
+  border: 0;
 }
 
 .node-heading-copy {
@@ -249,18 +224,20 @@
 
 .node-heading-copy > span {
   margin-bottom: 2px;
-  color: color-mix(in srgb, var(--accent) 76%, #8d8491);
+  color: color-mix(in srgb, var(--accent) 76%, var(--muted));
   font-family: var(--mono);
-  font-size: 7.5px;
-  letter-spacing: 0.11em;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .node-heading-copy strong {
   overflow: hidden;
-  color: #eee8ef;
-  font-size: 12.5px;
-  font-weight: 700;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -270,9 +247,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #706975;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 6.5px;
+  font-size: 9.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -280,8 +257,8 @@
 .node-status i {
   width: 6px;
   height: 6px;
-  background: #312b35;
-  border: 1px solid #5e5562;
+  background: var(--panel-active);
+  border: 1px solid var(--rule);
   border-radius: 50%;
 }
 
@@ -291,42 +268,42 @@
 }
 
 .status-running .node-status {
-  color: #c9aa72;
+  color: var(--gold-ink);
 }
 
 .status-running .node-status i {
-  background: #c7a865;
-  border-color: #e5c478;
-  box-shadow: 0 0 9px rgba(229, 196, 120, 0.55);
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: none;
   animation: pulse 1.1s infinite;
 }
 
 .status-completed .node-status {
-  color: #86b67f;
+  color: var(--green-ink);
 }
 
 .status-completed .node-status i {
-  background: #78b575;
-  border-color: #9bd095;
-  box-shadow: 0 0 7px rgba(120, 181, 117, 0.32);
+  background: var(--green);
+  border-color: var(--green);
+  box-shadow: none;
 }
 
 .status-failed .node-status {
-  color: #de7b83;
+  color: var(--red-ink);
 }
 
 .status-failed .node-status i {
-  background: #d96a72;
-  border-color: #f0878e;
+  background: var(--red);
+  border-color: var(--red);
 }
 
 .node-summary {
   height: 28px;
   margin: 8px 2px 0 41px;
   overflow: hidden;
-  color: #9b929f;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.45;
 }
 
@@ -340,10 +317,10 @@
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, #544c68);
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--accent) 12%, #181522);
-  color: #f2edf9;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--green-rule));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel-raised));
+  color: var(--text);
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -352,12 +329,12 @@
 
 .node-editor-button:hover {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 20%, #181522);
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel-raised));
 }
 
 .node-summary::before {
   margin-right: 5px;
-  color: #5f5864;
+  color: var(--muted-deep);
   content: "›";
 }
 
@@ -376,12 +353,12 @@
   height: 100%;
   margin: 0;
   place-items: center;
-  color: #756c79;
-  background: #100d12;
-  border: 1px dashed #39313d;
-  border-radius: 3px 3px 8px 3px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px dashed var(--border);
+  border-radius: 0;
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 9.5px;
 }
 
 .workflow-node.is-compare-preview {
@@ -419,14 +396,14 @@
 .inline-text-input select {
   width: 58px;
   padding-right: 2px;
-  color: #aaa1ae;
+  color: var(--text-soft);
 }
 
 .node-inline-field > span {
   overflow: hidden;
-  color: #77707d;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 6.5px;
+  font-size: 9.5px;
   letter-spacing: 0.05em;
   line-height: 1;
   text-overflow: ellipsis;
@@ -441,13 +418,13 @@
   min-width: 0;
   height: 24px;
   padding: 3px 5px;
-  color: #e3dce6;
-  background: #100d13;
-  border: 1px solid #3c3341;
-  border-radius: 3px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0;
   outline: 0;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9.5px;
 }
 
 .node-inline-field textarea {
@@ -489,7 +466,7 @@
 .node-inline-field input:focus,
 .node-inline-field select:focus,
 .node-inline-field textarea:focus {
-  border-color: color-mix(in srgb, var(--accent) 72%, #b8a9bd);
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--muted));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
@@ -542,8 +519,8 @@
   flex: 0 0 28px;
   align-items: center;
   gap: 5px;
-  color: #d0c7d2;
-  font-size: 9px;
+  color: var(--text-soft);
+  font-size: 9.5px;
   line-height: 1;
   transition:
     background 100ms ease,
@@ -551,23 +528,23 @@
 }
 
 .node-port:has(:global(.react-flow__handle.connectingto)) {
-  color: #f0eaf4;
-  background: rgba(226, 118, 142, 0.1);
+  color: var(--text);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 
 .node-port:has(:global(.react-flow__handle.connectingto.valid)) {
-  background: rgba(94, 197, 187, 0.14);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 
 .node-port em {
   padding: 3px 4px;
   overflow: hidden;
-  color: #79717e;
-  background: #100e12;
-  border: 1px solid #2f2933;
-  border-radius: 3px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0;
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: 9.5px;
   font-style: normal;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
@@ -591,7 +568,7 @@
 
 .node-port.is-control-port .port-label::before {
   margin-right: 4px;
-  color: color-mix(in srgb, var(--accent) 68%, #cabed0);
+  color: color-mix(in srgb, var(--accent) 68%, var(--text-soft));
   content: "◇";
 }
 
@@ -603,11 +580,9 @@
   z-index: 6;
   width: 18px;
   height: 18px;
-  background: #18141b;
-  border: 2px solid color-mix(in srgb, var(--port-color, var(--accent)) 78%, #f0e8f1);
-  box-shadow:
-    0 0 0 2px #151118,
-    0 0 8px color-mix(in srgb, var(--port-color, var(--accent)) 28%, transparent);
+  background: var(--panel);
+  border: 2px solid color-mix(in srgb, var(--port-color, var(--accent)) 78%, var(--muted));
+  box-shadow: 0 0 0 2px var(--border-soft);
   transition:
     width 110ms ease,
     height 110ms ease,
@@ -623,7 +598,7 @@
 }
 
 .node-port.is-wire-hovered {
-  color: #fff8ee;
+  color: var(--text);
   background: color-mix(in srgb, var(--port-color) 18%, transparent);
 }
 
@@ -631,25 +606,19 @@
   width: 22px;
   height: 22px;
   background: var(--port-color);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--port-color) 22%, transparent),
-    0 0 14px color-mix(in srgb, var(--port-color) 58%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--port-color) 22%, transparent);
 }
 
 :global(.react-flow__handle.connectingto:not(.valid)) {
-  background: #cf5e77;
-  border-color: #ffd4dc;
-  box-shadow:
-    0 0 0 5px rgba(207, 94, 119, 0.22),
-    0 0 14px rgba(207, 94, 119, 0.52);
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 22%, transparent);
 }
 
 :global(.react-flow__handle.connectingto.valid) {
-  background: #5ec5bb;
-  border-color: #dcfffb;
-  box-shadow:
-    0 0 0 6px rgba(94, 197, 187, 0.2),
-    0 0 16px rgba(94, 197, 187, 0.62);
+  background: var(--green);
+  border-color: var(--muted);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 20%, transparent);
 }
 
 .node-port-input :global(.react-flow__handle) {
@@ -714,7 +683,7 @@
   height: 24px;
   min-height: 24px;
   flex-basis: 24px;
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .has-face .node-inline-fields {
