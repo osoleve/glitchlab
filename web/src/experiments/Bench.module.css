@@ -147,7 +147,7 @@
 }
 
 .bench-title h2 span {
-  font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
 }
 
 .bench-title p {
@@ -290,7 +290,7 @@
 .case-banner i {
   width: 44px;
   color: var(--muted);
-  font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 12px;
   font-style: normal;
 }
@@ -603,12 +603,29 @@
   grid-template-columns: minmax(0, 1fr) 420px;
 }
 
+/* Beside a surface, a trial opens over the cell panel, so the grid never moves. */
+.results.is-paired {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.results.is-paired > .trial {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(430px, 100%);
+  background: var(--panel-raised);
+  border-left: 1.5px solid var(--ink);
+}
+
 .report {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 26px;
-  padding: 16px 24px 40px;
+  gap: 18px;
+  padding: 12px 24px 40px;
   overflow-y: auto;
 }
 
@@ -953,4 +970,103 @@
   .spin {
     animation-duration: 3s;
   }
+}
+
+.verified {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green-ink);
+  font-size: 12px;
+}
+
+.reason {
+  display: block;
+  margin-top: 3px;
+}
+
+.disputed {
+  color: var(--red-ink);
+  font-weight: 600;
+}
+
+.disputed small {
+  display: block;
+  color: var(--red-ink);
+  font-weight: 400;
+}
+
+.bench .link {
+  height: auto;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.view-switch {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bench .view-switch button {
+  height: 32px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-family: var(--display);
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.bench .view-switch button[aria-pressed="true"] {
+  color: var(--text);
+  border-bottom-color: var(--ink);
+}
+
+.token-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.token-row > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: -0.03em;
+}
+
+.token-row > .is-marked {
+  background: var(--selection);
+  border-color: var(--ink);
+}
+
+.bench .token-row small {
+  color: var(--text-soft);
+  font-size: 10px;
+}
+
+.watched {
+  display: grid;
+  gap: 8px;
+}
+
+.watched small {
+  display: block;
+}
+
+.strip .is-disputed {
+  background: var(--red-wash);
+  outline: 1px solid var(--red-ink);
 }

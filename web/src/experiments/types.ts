@@ -11,6 +11,7 @@ type Schemas = {
   [Name in keyof components["schemas"]]: Full<components["schemas"][Name]>;
 };
 
+export type CaseView = Schemas["CaseView"];
 export type CompileIssue = Schemas["CompileIssue"];
 export type ExperimentReport = Schemas["ExperimentReport"];
 export type ExperimentView = Schemas["ExperimentView"];
@@ -32,6 +33,9 @@ export type SessionSummary = Schemas["SessionSummary"];
 export type SettingSummary = Schemas["SettingSummary"];
 export type Settings = Record<string, ParameterSetting>;
 export type StepRecord = Schemas["StepRecord"];
+export type TrialRecord = Schemas["ReceiptResponse"];
+export type TrialScores = Schemas["TrialScores"];
+export type Verdict = Schemas["ScoreVerdict"];
 export type TrialRow = Schemas["TrialRow"];
 export type WorkerStatus = Schemas["WorkerStatus"];
 export type Evaluation = Schemas["Evaluation"];

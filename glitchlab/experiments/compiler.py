@@ -135,6 +135,7 @@ class _Compiler:
     context: NodeContext
     issues: list[CompileIssue] = field(default_factory=list)
     labels: dict[str, str] = field(default_factory=dict)
+    words: dict[str, str] = field(default_factory=dict)
     sites: dict[str, Site] = field(default_factory=dict)
     anchors: dict[str, Anchor] = field(default_factory=dict)
     anchor_origins: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -295,6 +296,7 @@ class _Compiler:
         for member in fragment["members"]:
             ids = [piece["id"] for piece in member["tokens"]]
             members.append(ids)
+            self.words.setdefault(",".join(map(str, ids)), member["text"])
             if len(ids) > 1:
                 self.note(
                     "info",
@@ -479,6 +481,7 @@ class _Compiler:
             "title": self.context.title,
             "question": str(self.config.get("question", "")).strip(),
             "labels": self.labels,
+            "words": self.words,
             "case_order": self.case_order,
             "simulated": self.descriptor.simulated,
         }

@@ -3,7 +3,6 @@ import type {
   CompiledExperiment,
   Evaluation,
   Inspection,
-  Receipt,
   ReplayResult,
   RunComparison,
   RunHistory,
@@ -13,6 +12,8 @@ import type {
   SessionSummary,
   Settings,
   StepRecord,
+  TrialRecord,
+  TrialScores,
   WorkerStatus,
 } from "./types";
 
@@ -120,9 +121,13 @@ export function fetchResults(runId: string, signal?: AbortSignal): Promise<RunRe
   });
 }
 
-export async function fetchTrial(runId: string, index: number): Promise<Receipt> {
-  const path = `/runs/${at(runId)}/trials/${index}`;
-  return (await request<{ receipt: Receipt }>("Reading the trial", path, ["receipt"])).receipt;
+export function fetchTrial(runId: string, index: number): Promise<TrialRecord> {
+  return request("Reading the trial", `/runs/${at(runId)}/trials/${index}`, ["receipt", "verdict"]);
+}
+
+/** The raw score of every word, for following a group score down to its tokens. */
+export function fetchTrialScores(runId: string, index: number): Promise<TrialScores> {
+  return request("Reading the scores", `/runs/${at(runId)}/trials/${index}/scores`, ["groups"]);
 }
 
 export function fetchHistory(runId: string): Promise<RunHistory> {

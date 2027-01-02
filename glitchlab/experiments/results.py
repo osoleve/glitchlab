@@ -11,14 +11,14 @@ import json
 import statistics
 import zipfile
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from .bundle import BundleError, ExperimentBundle, read_archive, verify_files
+from .bundle import BundleError, ExperimentBundle, decode_array, read_archive, verify_files
 from .canonical import canonical_bytes, digest_of, sha256_hex
 from .evidence import megabytes
 from .library import LIVE_STATUSES, ExperimentLibrary, RunEventRecord, RunSummary
@@ -35,6 +35,7 @@ from .schema import (
     Trial,
     plain,
 )
+from .scoring import log_probabilities, score_outcomes
 from .verification import ScoreVerdict, conflict_problems, judge
 
 ARCHIVE_LIMIT = 1024 * 1024 * 1024
@@ -195,6 +196,37 @@ class SettingSummary(BaseModel):
     highest_reward: float
     admissible: bool
     trials: list[int]
+
+
+class WordScore(BaseModel):
+    """One word in a group, with the raw score of its first token."""
+
+    token_ids: list[int]
+    text: str | None = None
+    before: float
+    after: float
+
+
+class GroupScore(BaseModel):
+    """One word group worked out again from the raw scores of its tokens."""
+
+    id: str
+    label: str
+    words: list[WordScore]
+    before: float = Field(description="Pooled again here from the words above.")
+    after: float
+    recorded_before: float
+    recorded_after: float
+
+
+class TrialScores(BaseModel):
+    """Where one trial's group scores came from."""
+
+    score_space: str
+    groups: list[GroupScore]
+    unavailable: str | None = Field(
+        default=None, description="Why the raw scores cannot be shown, when they cannot."
+    )
 
 
 class RunResults(BaseModel):
@@ -395,6 +427,21 @@ def aspects(bundle: ExperimentBundle) -> dict[str, str]:
     }
 
 
+def _in_model_order(plan: ExperimentPlan) -> list[ActionParameter]:
+    """List edits by when they first act, so the cause is read before what follows it."""
+
+    sites = {site.id: site for site in plan.sites}
+    # Layers past the repeated ones run once, after every pass, though their pass number is 1.
+    repeated = max((site.layer_index for site in plan.sites if site.pass_number > 1), default=None)
+
+    def when(item: ActionParameter) -> tuple[bool, int, int]:
+        site = sites[item.sites[0]]
+        late = repeated is not None and site.layer_index > repeated
+        return late, site.pass_number, site.layer_index
+
+    return sorted(plan.parameters, key=when)
+
+
 def describe_experiment(
     bundle: ExperimentBundle, tokens: dict[str, list[str]] | None = None
 ) -> ExperimentView:
@@ -490,7 +537,7 @@ def describe_experiment(
                     else None
                 ),
             )
-            for item in plan.parameters
+            for item in _in_model_order(plan)
         ],
         outcomes={name: labels.get(name, name) for name in outcomes},
         cases=[
@@ -808,6 +855,69 @@ def read_results(record: RunRecord, tokens: dict[str, list[str]] | None = None) 
         controls=controls,
         settings=settings,
         remarks=remarks,
+    )
+
+
+def trial_scores(
+    bundle: ExperimentBundle, receipt: Receipt, read: Callable[[str], bytes]
+) -> TrialScores:
+    """Trace every group score back to the raw scores of its words.
+
+    ``read`` raises ``KeyError`` for an array that was never collected.
+    """
+
+    readout, measured = bundle.plan.readout, receipt.measurements
+    empty = TrialScores(score_space=readout.score_space, groups=[])
+    if measured is None:
+        return empty.model_copy(update={"unavailable": "This trial measured nothing."})
+    if any(len(member) > 1 for item in readout.outcomes for member in item.members):
+        why = "Words longer than one token need scores that are not kept."
+        return empty.model_copy(update={"unavailable": why})
+    held = {item.name: item for item in receipt.evidence}
+    if not {"scores/before", "scores/after"} <= set(held):
+        why = (
+            "This experiment did not keep its next-token scores. Set Evidence to keep to "
+            "distributions to see them."
+        )
+        return empty.model_copy(update={"unavailable": why})
+    try:
+        before, after = (
+            decode_array(read(held[name].sha256), held[name].dtype)
+            for name in ("scores/before", "scores/after")
+        )
+    except KeyError:
+        why = "The next-token scores for this trial never arrived."
+        return empty.model_copy(update={"unavailable": why})
+    labels = _labels(bundle)
+    texts = bundle.manifest.annotations.get("words", {})
+    pooled = [
+        score_outcomes(readout, scores, distribution_sha256=claim.distribution_sha256).outcomes
+        for scores, claim in ((before, measured.before), (after, measured.after))
+    ]
+    if readout.score_space == "log_probability":
+        before, after = log_probabilities(before), log_probabilities(after)
+    return TrialScores(
+        score_space=readout.score_space,
+        groups=[
+            GroupScore(
+                id=item.id,
+                label=labels.get(item.id, item.id),
+                words=[
+                    WordScore(
+                        token_ids=member,
+                        text=texts.get(",".join(map(str, member))),
+                        before=before[member[0]],
+                        after=after[member[0]],
+                    )
+                    for member in item.members
+                ],
+                before=pooled[0][item.id],
+                after=pooled[1][item.id],
+                recorded_before=measured.before.outcomes[item.id],
+                recorded_after=measured.after.outcomes[item.id],
+            )
+            for item in readout.outcomes
+        ],
     )
 
 

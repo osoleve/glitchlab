@@ -42,6 +42,7 @@ export function CurveChart({
   domain,
   onSelect,
   height = 270,
+  mutedLabel = "other places",
 }: {
   title: string;
   series: Series[];
@@ -53,6 +54,8 @@ export function CurveChart({
   domain?: [number, number];
   onSelect?: (value: number) => void;
   height?: number;
+  /** What the context lines are, in the plural. */
+  mutedLabel?: string;
 }) {
   const [ref, width] = useWidth(560);
   const [hover, setHover] = useState<number>();
@@ -112,7 +115,7 @@ export function CurveChart({
             {muted.length > 0 && (
               <li>
                 <i className={cx(styles, "is-muted")} />{" "}
-                {muted.length === 1 ? muted[0].label : `${muted.length} other places`}
+                {muted.length === 1 ? muted[0].label : `${muted.length} ${mutedLabel}`}
               </li>
             )}
           </ul>
@@ -330,7 +333,6 @@ export function VisitHeatmap({
                   );
                   const cell = cells.find((item) => item.site === site?.id);
                   if (!site || !cell) return <td key={layer} />;
-                  const strong = Math.abs(cell.value ?? 0) > limit * 0.55;
                   return (
                     <td key={layer}>
                       <button
@@ -347,7 +349,6 @@ export function VisitHeatmap({
                             ? undefined
                             : {
                                 background: color(cell.value, limit),
-                                color: strong ? "#fffef3" : "#10281e",
                               }
                         }
                         className={cx(styles, cell.value === undefined && "is-missing")}

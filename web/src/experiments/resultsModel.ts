@@ -1,6 +1,6 @@
 import type { Series } from "./charts";
 import type { ExperimentView, RunResults, Settings, StepRecord, TrialRow } from "./types";
-import { QUANTITY_LABELS } from "./words";
+import { QUANTITY_LABELS, QUANTITY_MEANINGS, QUANTITY_UNITS } from "./words";
 
 /** Something a trial can be plotted by. */
 export interface Measure {
@@ -9,6 +9,13 @@ export interface Measure {
   /** Signed measures are drawn around zero. Amounts start at zero. */
   kind: "signed" | "amount";
   read: (row: TrialRow) => number | undefined;
+  /** The reward needs a verified score. Everything else only needs sound measurements. */
+  usesScore?: boolean;
+  unit?: string;
+  /** Worth offering, but left out of short lists. */
+  secondary?: boolean;
+  /** What a larger number means, in a sentence. */
+  meaning?: string;
 }
 
 export interface CurvePoint {
@@ -25,24 +32,48 @@ export function measuresOf(
 ): Measure[] {
   const { experiment, rows, baselines } = results;
   const measures: Measure[] = [];
+  const space = experiment.score_space === "logit" ? "log-score" : "log-probability";
   if (experiment.has_objective) {
     measures.push({
       id: "reward",
       label: "Reward",
       kind: "signed",
       read: (row) => row.reward ?? undefined,
+      usesScore: true,
+      unit: "reward",
+      meaning:
+        "What the objective pays: distance closed toward its goals, minus its prices. Checked against the measurements. Higher is better.",
     });
   }
-  const pairs = new Set<string>();
-  for (const relation of experiment.relations) {
-    const id = `gap:${relation.a}:${relation.b}`;
-    if (pairs.has(id)) continue;
-    pairs.add(id);
+  const ids = Object.keys(experiment.outcomes);
+  // Comparisons the objective makes come first, then the other pairs.
+  const pairs = [
+    ...experiment.relations.map((item) => [item.a, item.b]),
+    ...(ids.length <= 6 ? ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b])) : []),
+  ];
+  const seen = new Set<string>();
+  for (const [index, [a, b]] of pairs.entries()) {
+    if (seen.has(`${a}:${b}`) || seen.has(`${b}:${a}`)) continue;
+    seen.add(`${a}:${b}`);
+    const [first, second] = [experiment.outcomes[a], experiment.outcomes[b]];
     measures.push({
-      id,
-      label: `${experiment.outcomes[relation.a]} − ${experiment.outcomes[relation.b]}`,
+      id: `gap:${a}:${b}`,
+      label: `${first} − ${second}`,
       kind: "signed",
-      read: (row) => difference(row.outcomes[relation.a], row.outcomes[relation.b]),
+      read: (row) => difference(row.outcomes[a], row.outcomes[b]),
+      secondary: experiment.relations.length > 0 && index >= experiment.relations.length,
+      unit: "nats",
+      meaning: `How far the ${first} ${space} is above the ${second} one. Positive favors ${first}. This is measured directly and is not the reward.`,
+    });
+  }
+  for (const [id, label] of Object.entries(experiment.outcomes)) {
+    measures.push({
+      id: `score:${id}`,
+      label: `${label} score`,
+      kind: "signed",
+      read: (row) => row.outcomes[id],
+      unit: "nats",
+      meaning: `Log-sum-exp of the next-token ${space === "log-score" ? "logits" : "log probabilities"} of every ${label} word. Higher means the model leans toward them.`,
     });
   }
   for (const [id, label] of Object.entries(experiment.outcomes)) {
@@ -51,15 +82,31 @@ export function measuresOf(
       label: `Change in ${label}`,
       kind: "signed",
       read: (row) => difference(row.outcomes[id], baselines[row.case]?.before.outcomes[id]),
+      unit: "nats",
+      meaning: `${label} score minus its untouched value.`,
     });
   }
-  const quantities = new Set(rows.flatMap((row) => Object.keys(row.quantities)));
-  for (const id of quantities) {
+  const quantities = new Set(rows.flatMap((row) => Object.keys(row.quantities ?? {})));
+  for (const id of ["unrelated_drift", ...quantities]) {
+    if (!quantities.delete(id)) continue;
     measures.push({
       id,
       label: QUANTITY_LABELS[id] ?? id,
       kind: "amount",
       read: (row) => row.quantities[id],
+      secondary: id !== "unrelated_drift",
+      unit: QUANTITY_UNITS[id] ?? "",
+      meaning: QUANTITY_MEANINGS[id],
+    });
+  }
+  for (const place of experiment.watched ?? []) {
+    measures.push({
+      id: `watch:${place.id}`,
+      label: `${place.label}: movement`,
+      kind: "amount",
+      read: (row) => row.observations?.[place.id]?.displacement_norm,
+      unit: "activation units",
+      meaning: `How far the watched state at ${place.site} ended from where it was untouched. Zero means it did not move.`,
     });
   }
   return measures;
@@ -255,13 +302,14 @@ export function settingText(
 export function divergingColor(value: number, limit: number): string {
   const share = limit > 0 ? Math.min(1, Math.abs(value) / limit) : 0;
   const pole = value >= 0 ? "#2b78c2" : "#d9532f";
-  return `color-mix(in oklab, ${pole} ${Math.round(share * 100)}%, #e4e5db)`;
+  // Stopping short of full strength keeps dark text readable on every cell.
+  return `color-mix(in oklab, ${pole} ${Math.round(share * 76)}%, #e9eae1)`;
 }
 
 /** One hue, from the surface up. */
 export function amountColor(value: number, limit: number): string {
   const share = limit > 0 ? Math.min(1, Math.max(0, value) / limit) : 0;
-  return `color-mix(in oklab, #126447 ${Math.round(share * 100)}%, #e7eddf)`;
+  return `color-mix(in oklab, #138759 ${Math.round(share * 76)}%, #ebefe3)`;
 }
 
 /** Word groups keep one color everywhere, in a fixed order checked for color blindness. */

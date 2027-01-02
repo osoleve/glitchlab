@@ -1,10 +1,20 @@
-import { CheckCircle2, Download, LoaderCircle, Play, Square, X, XCircle, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  LoaderCircle,
+  Play,
+  Square,
+  X,
+  XCircle,
+  Zap,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { moduleClassNames as cx } from "../moduleClassNames";
 import * as api from "./api";
 import styles from "./Bench.module.css";
 import { CurveChart, VisitHeatmap } from "./charts";
-import { Notice } from "./parts";
+import { CaseTokens, Notice, VerdictNote, WatchedPlaces } from "./parts";
 import {
   curve,
   measuresOf,
@@ -15,12 +25,18 @@ import {
   settingText,
 } from "./resultsModel";
 import { Goals, OutcomeScale, RewardBreakdown, TopTokens } from "./ScoreReadout";
+import { SurfaceExplorer, type SurfaceMemory } from "./SurfaceExplorer";
 import { compact, signed } from "./strengths";
-import type { Receipt, RunResults, Settings, TrialRow } from "./types";
+import type { RunResults, Settings, TrialRecord, TrialRow } from "./types";
 import { CONDITION_LABELS, STATUS_LABELS } from "./words";
 
-const LIVE = new Set(["queued", "running"]);
+const LIVE = new Set(["queued", "running", "stopping"]);
 const PAGE = 100;
+const STATE_WORDS: Record<string, string> = {
+  failed: "failed",
+  unscorable: "could not be scored",
+  completed: "",
+};
 
 function TrialDetail({
   runId,
@@ -35,23 +51,26 @@ function TrialDetail({
   onClose: () => void;
   onPlay: () => void;
 }) {
-  const [receipt, setReceipt] = useState<Receipt>();
+  const [record, setRecord] = useState<TrialRecord>();
   const [error, setError] = useState<string>();
   const { experiment } = results;
   useEffect(() => {
     let current = true;
-    setReceipt(undefined);
+    setRecord(undefined);
     setError(undefined);
     if (row.status === "waiting") return;
     api
       .fetchTrial(runId, row.index)
-      .then((found) => current && setReceipt(found))
+      .then((found) => current && setRecord(found))
       .catch((reason: unknown) => current && setError(String(reason)));
     return () => {
       current = false;
     };
   }, [runId, row.index, row.status]);
   const item = experiment.cases.find((entry) => entry.id === row.case);
+  const receipt = record?.receipt;
+  const verdict = record?.verdict ?? row.verdict;
+  const trusted = verdict?.status === "verified";
   const names = new Map(experiment.sites.map((site) => [site.id, site.label]));
   return (
     <aside className={cx(styles, "trial")} aria-label={`Trial ${row.index}`}>
@@ -75,48 +94,38 @@ function TrialDetail({
           <X size={14} />
         </button>
       </header>
-      {item && (
-        <div className={cx(styles, "case-banner")}>
-          <p>
-            <i>target</i> {item.target}
-          </p>
-          {item.source && (
-            <p>
-              <i>source</i> {item.source}
-            </p>
-          )}
-        </div>
-      )}
+      {item && <CaseTokens item={item} experiment={experiment} />}
       {(error || row.error) && <Notice tone="error">{error ?? row.error}</Notice>}
       {row.status === "waiting" && <p>This trial has not run yet.</p>}
       {receipt?.measurements && (
         <>
+          <VerdictNote verdict={verdict} />
+          {record?.conflicts.map((other, index) => (
+            <Notice key={other.result_sha256} tone="warning">
+              The worker also sent another result for this trial
+              {other.score?.reward !== null &&
+                other.score?.reward !== undefined &&
+                `, with a reward of ${signed(other.score.reward, 6)}`}
+              . Both are kept{index === 0 ? " in the export" : ""}.
+            </Notice>
+          ))}
           <OutcomeScale experiment={experiment} measurements={receipt.measurements} />
-          {receipt.score && (
+          <TopTokens measurements={receipt.measurements} />
+          <WatchedPlaces experiment={experiment} observations={receipt.measurements.observations} />
+          {receipt.score && trusted && (
             <>
               <Goals experiment={experiment} score={receipt.score} />
               <RewardBreakdown experiment={experiment} score={receipt.score} />
             </>
           )}
-          <TopTokens measurements={receipt.measurements} />
-          {Object.keys(receipt.measurements.observations).length > 0 && (
-            <section>
-              <h3>Watched places</h3>
-              {Object.entries(receipt.measurements.observations).map(([id, seen]) => (
-                <p key={id}>
-                  {experiment.observations[id] ?? id}: moved {compact(seen.displacement_norm)}
-                  {seen.projection_before !== null &&
-                    `, along the direction ${compact(seen.projection_before)} → ${compact(seen.projection_after ?? 0)}`}
-                </p>
-              ))}
-            </section>
-          )}
           <details className={cx(styles, "raw")}>
             <summary>Edits, arrays, and digests</summary>
             {receipt.edits.map((edit) => (
               <p key={`${edit.parameter}-${edit.site}-${edit.position}`}>
-                {names.get(edit.site) ?? edit.site}, token {edit.position}: moved{" "}
-                {compact(edit.displacement_norm)}
+                {names.get(edit.site) ?? edit.site}, token {edit.position}:{" "}
+                {edit.value === 0
+                  ? "strength 0, skipped"
+                  : `moved ${compact(edit.displacement_norm)}`}{" "}
                 <code>
                   {edit.before_sha256.slice(0, 12)} → {edit.after_sha256.slice(0, 12)}
                 </code>
@@ -130,6 +139,9 @@ function TrialDetail({
             ))}
             <p>
               Trial key <code>{receipt.trial_key}</code>
+            </p>
+            <p>
+              Seed {receipt.trial.seed}, identity rules {receipt.identity_version ?? 1}
             </p>
             <p>
               Result <code>{receipt.result_sha256}</code>
@@ -149,10 +161,15 @@ function TrialDetail({
 /** Read one run: the answer first, then how it depends on each choice, then every trial. */
 export function ResultsView({
   runId,
+  memory,
+  onRemember,
   onRunChange,
   onPlay,
 }: {
   runId: string;
+  /** The view of the surface, kept while moving between runs. */
+  memory: SurfaceMemory;
+  onRemember: (memory: SurfaceMemory) => void;
   onRunChange: (results: RunResults) => void;
   onPlay: (start: { case: string; settings: Settings }) => void;
 }) {
@@ -167,6 +184,8 @@ export function ResultsView({
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<"index" | "reward">("index");
   const [shown, setShown] = useState(PAGE);
+  const [alone, setAlone] = useState(false);
+  const [inCell, setInCell] = useState<Settings>();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new tick asks for another read
   useEffect(() => {
@@ -199,7 +218,11 @@ export function ResultsView({
   const measures = useMemo(() => (results ? measuresOf(results) : []), [results]);
   const rows = useMemo(() => {
     const list = (results?.rows ?? []).filter(
-      (row) => filter === "all" || row.condition === filter || row.status === filter,
+      (row) =>
+        filter === "all" ||
+        row.condition === filter ||
+        row.status === filter ||
+        row.verdict?.status === filter,
     );
     return sort === "index"
       ? list
@@ -230,7 +253,14 @@ export function ResultsView({
   // When nothing beats leaving the model alone, look at the best edit that did something.
   const nothingHelped = best !== undefined && rests(best.settings);
   const busiest = results.settings.find((item) => !rests(item.settings));
-  const held = chosen ?? (nothingHelped ? busiest : best)?.settings ?? {};
+  const paired = experiment.parameters.length > 1;
+  // With one edit there is nothing hidden to hold, so start where it did most. With more, start
+  // from the cell in view, and never from whichever hidden setting happened to score best.
+  const held =
+    chosen ??
+    (paired ? inCell : (nothingHelped ? busiest : best)?.settings) ??
+    best?.settings ??
+    {};
   const control =
     experiment.parameters.find((item) => item.id === controlId) ?? experiment.parameters[0];
   const measure = measures.find((item) => item.id === measureId) ?? measures[0];
@@ -286,7 +316,7 @@ export function ResultsView({
   const conditions = [...new Set(results.rows.map((row) => row.condition))];
 
   return (
-    <div className={cx(styles, "results", open && "has-trial")}>
+    <div className={cx(styles, "results", open && "has-trial", paired && !alone && "is-paired")}>
       <div className={cx(styles, "report")}>
         <div className={cx(styles, "run-bar")}>
           <b>{STATUS_LABELS[run.status]}</b>
@@ -294,6 +324,8 @@ export function ResultsView({
           <span>
             {run.committed.toLocaleString("en-US")} of {run.trials.toLocaleString("en-US")} trials
             on {run.worker_label}
+            {run.failed > 0 && `, ${run.failed} failed`}
+            {run.unscorable > 0 && `, ${run.unscorable} could not be scored`}
           </span>
           {live && (
             <button type="button" onClick={() => change("stop")}>
@@ -311,7 +343,45 @@ export function ResultsView({
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         {run.message && <Notice tone="warning">{run.message}</Notice>}
+        {run.disputed > 0 && (
+          <Notice tone="error">
+            {run.disputed === 1 ? "One trial is" : `${run.disputed} trials are`} disputed. What the
+            worker claimed does not follow from what it measured, so{" "}
+            {run.disputed === 1 ? "it is" : "they are"} left out of every ranking, average, plot and
+            search.{" "}
+            <button
+              type="button"
+              className={cx(styles, "link")}
+              onClick={() => {
+                setFilter("disputed");
+                setOpenTrial(results.rows.find((row) => row.verdict?.status === "disputed")?.index);
+              }}
+            >
+              Look at {run.disputed === 1 ? "it" : "them"}
+            </button>
+          </Notice>
+        )}
 
+        {paired && (
+          <div className={cx(styles, "view-switch")}>
+            <button type="button" aria-pressed={!alone} onClick={() => setAlone(false)}>
+              Two edits at once
+            </button>
+            <button type="button" aria-pressed={alone} onClick={() => setAlone(true)}>
+              One edit at a time
+            </button>
+          </div>
+        )}
+        {paired && !alone && (
+          <SurfaceExplorer
+            results={results}
+            memory={memory}
+            onRemember={onRemember}
+            onOpenTrial={setOpenTrial}
+            onPlay={onPlay}
+            onSelected={setInCell}
+          />
+        )}
         <section className={cx(styles, "answer")}>
           <div>
             {best && nothingHelped ? (
@@ -365,7 +435,7 @@ export function ResultsView({
           </ul>
         </section>
 
-        {control && measure && (
+        {control && measure && (!paired || alone) && (
           <section className={cx(styles, "explore")}>
             <div className={cx(styles, "filters")}>
               <label className={cx(styles, "select")}>
@@ -468,7 +538,26 @@ export function ResultsView({
                     {CONDITION_LABELS[condition]}
                   </option>
                 ))}
-                {run.failed > 0 && <option value="failed">Failed</option>}
+                {(
+                  [
+                    ["failed", "Failed"],
+                    ["unscorable", "Could not be scored"],
+                    ["disputed", "Disputed"],
+                    ["unverified", "Could not be checked"],
+                    ["waiting", "Waiting"],
+                  ] as const
+                ).map(([id, label]) => {
+                  const count = results.rows.filter(
+                    (row) => row.status === id || row.verdict?.status === id,
+                  ).length;
+                  return (
+                    (count > 0 || filter === id) && (
+                      <option key={id} value={id}>
+                        {label} {count}
+                      </option>
+                    )
+                  );
+                })}
               </select>
             </label>
             <label className={cx(styles, "select")}>
@@ -523,12 +612,33 @@ export function ResultsView({
                     </td>
                     {experiment.has_objective && (
                       <td>
-                        {row.reward === null || row.reward === undefined
-                          ? row.status === "waiting"
-                            ? "…"
-                            : row.status
-                          : signed(row.reward)}
-                        {!row.admissible && <em> over a limit</em>}
+                        {row.verdict?.status === "disputed" ? (
+                          <span
+                            className={cx(styles, "disputed")}
+                            title={row.verdict.reasons.join(" ")}
+                          >
+                            <AlertTriangle size={12} aria-hidden="true" /> disputed
+                            {row.verdict.recomputed_reward !== null && (
+                              <small>
+                                claimed {signed(row.verdict.claimed_reward ?? 0)}, recalculated{" "}
+                                {signed(row.verdict.recomputed_reward)}
+                              </small>
+                            )}
+                          </span>
+                        ) : row.reward === null || row.reward === undefined ? (
+                          row.status === "waiting" ? (
+                            "…"
+                          ) : row.verdict?.status === "unverified" ? (
+                            "not checked"
+                          ) : (
+                            (STATE_WORDS[row.status] ?? row.status)
+                          )
+                        ) : (
+                          <>
+                            {signed(row.reward)}
+                            {!row.admissible && <em> over a limit</em>}
+                          </>
+                        )}
                       </td>
                     )}
                     {experiment.relations.slice(0, 2).map((relation) => {

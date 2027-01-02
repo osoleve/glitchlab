@@ -68,7 +68,7 @@
   background: var(--well);
   border: 1px solid var(--border);
   border-radius: 0;
-  font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 10.5px;
   font-style: normal;
   line-height: 1.55;

@@ -31,3 +31,9 @@ export function toggleStrength(values: number[], value: number): number[] {
   if (rest.length === values.length) return [...values, value].sort((a, b) => a - b);
   return rest.length > 0 ? rest : values;
 }
+
+/** Enough decimals that the largest number on a scale shows three figures. */
+export function decimalsFor(limit: number): number {
+  if (!Number.isFinite(limit) || limit <= 0) return 2;
+  return Math.min(6, Math.max(1, 2 - Math.floor(Math.log10(limit))));
+}

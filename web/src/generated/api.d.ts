@@ -328,6 +328,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/experiments/runs/{run_id}/trials/{index}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trial Scores
+         * @description Trace one trial's group scores back to the raw scores of their words.
+         */
+        get: operations["get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/experiments/sessions": {
         parameters: {
             query?: never;
@@ -1677,6 +1697,29 @@ export interface components {
             name: string;
             /** Node Count */
             node_count: number;
+        };
+        /**
+         * GroupScore
+         * @description One word group worked out again from the raw scores of its tokens.
+         */
+        GroupScore: {
+            /** After */
+            after: number;
+            /**
+             * Before
+             * @description Pooled again here from the words above.
+             */
+            before: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Recorded After */
+            recorded_after: number;
+            /** Recorded Before */
+            recorded_before: number;
+            /** Words */
+            words: components["schemas"]["WordScore"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3436,6 +3479,21 @@ export interface components {
             status: "completed" | "failed" | "unscorable" | "waiting";
             verdict?: components["schemas"]["ScoreVerdict"] | null;
         };
+        /**
+         * TrialScores
+         * @description Where one trial's group scores came from.
+         */
+        TrialScores: {
+            /** Groups */
+            groups: components["schemas"]["GroupScore"][];
+            /** Score Space */
+            score_space: string;
+            /**
+             * Unavailable
+             * @description Why the raw scores cannot be shown, when they cannot.
+             */
+            unavailable?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -3515,6 +3573,20 @@ export interface components {
             color?: ("slate" | "amber" | "cyan" | "teal" | "violet" | "coral" | "blue" | "rose") | null;
             /** Edge Id */
             edge_id: string;
+        };
+        /**
+         * WordScore
+         * @description One word in a group, with the raw score of its first token.
+         */
+        WordScore: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            /** Text */
+            text?: string | null;
+            /** Token Ids */
+            token_ids: number[];
         };
         /**
          * WorkerDescription
@@ -4219,6 +4291,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialScores"];
                 };
             };
             /** @description Validation Error */

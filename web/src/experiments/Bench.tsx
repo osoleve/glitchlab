@@ -10,6 +10,7 @@ import { PayloadView } from "./PayloadView";
 import { PlayView } from "./PlayView";
 import { Notice } from "./parts";
 import { ResultsView } from "./ResultsView";
+import type { SurfaceMemory } from "./SurfaceExplorer";
 import type { CompiledExperiment, RunSummary, Settings } from "./types";
 
 export type BenchTab = "play" | "results" | "history" | "payload";
@@ -52,6 +53,7 @@ export function Bench({
     initial?: { case: string; settings: Settings };
     sessionId?: string;
   }>({ key: 0 });
+  const [memory, setMemory] = useState<SurfaceMemory>({});
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(Boolean(request.nodeId));
   const dialog = useRef<HTMLDivElement>(null);
@@ -219,7 +221,7 @@ export function Bench({
             <button
               type="button"
               className={cx(styles, "primary")}
-              disabled={!worker || !source || run?.status === "running"}
+              disabled={!worker || !source || ["running", "stopping"].includes(run?.status ?? "")}
               onClick={() => source && void launch(source, worker)}
             >
               <Play size={12} fill="currentColor" /> Run{" "}
@@ -271,6 +273,8 @@ export function Bench({
             <ResultsView
               key={runId}
               runId={runId}
+              memory={memory}
+              onRemember={setMemory}
               onRunChange={(found) => setRun(found.run)}
               onPlay={(initial) => {
                 setPlay({ key: play.key + 1, initial });

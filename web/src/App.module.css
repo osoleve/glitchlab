@@ -1916,7 +1916,7 @@ button.graph-library-item:hover,
 
 @media (max-height: 760px) {
   .app-shell {
-    grid-template-rows: 58px minmax(0, 1fr);
+    grid-template-rows: 52px 36px minmax(0, 1fr);
   }
 
   .palette {

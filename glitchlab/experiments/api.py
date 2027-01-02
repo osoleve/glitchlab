@@ -38,6 +38,7 @@ from .results import (
     RunComparison,
     RunRecord,
     RunResults,
+    TrialScores,
     compare_runs,
     describe_experiment,
     export_run,
@@ -45,6 +46,7 @@ from .results import (
     load_record,
     read_results,
     read_run_archive,
+    trial_scores,
 )
 from .schema import ExperimentPlan, Manifest, ParameterSetting, Receipt, WorkerDescription
 from .verification import ScoreVerdict
@@ -431,6 +433,18 @@ def get_receipt(run_id: str, index: int) -> ReceiptResponse:
         conflicts=conflicts,
         collected=[item.sha256 for item in receipt.evidence if library.has_evidence(item.sha256)],
     )
+
+
+@router.get("/runs/{run_id}/trials/{index}/scores", response_model=TrialScores)
+def get_trial_scores(run_id: str, index: int) -> TrialScores:
+    """Trace one trial's group scores back to the raw scores of their words."""
+
+    library = _bench().library
+    try:
+        bundle = library.bundle(library.run(run_id).experiment_digest)
+        return trial_scores(bundle, library.receipt(run_id, index), library.read_evidence)
+    except DOMAIN_ERRORS as exc:
+        raise _refuse(exc) from exc
 
 
 @router.get("/runs/{run_id}/history", response_model=ExperimentRunHistoryResponse)

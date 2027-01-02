@@ -14,7 +14,8 @@ import { moduleClassNames as cx } from "../moduleClassNames";
 import * as api from "./api";
 import styles from "./Bench.module.css";
 import { CurveChart } from "./charts";
-import { Notice, StrengthControl } from "./parts";
+import { PlaySurface } from "./PlaySurface";
+import { CaseTokens, Notice, StrengthControl, VerdictNote, WatchedPlaces } from "./parts";
 import {
   measuresOf,
   responseSeries,
@@ -85,10 +86,11 @@ function Timeline({
     const timer = window.setTimeout(() => onMove(cursor + 1), 260);
     return () => window.clearTimeout(timer);
   }, [cursor, onMove, playing, steps.length]);
-  const rewards = steps.map((step) => step.observation?.score.reward ?? 0);
+  // A disputed step keeps its place in the strip and shows no bar.
+  const rewards = steps.map((step) => step.verdict?.reward ?? 0);
   const limit = Math.max(...rewards.map(Math.abs), 1e-9);
   const current = steps[cursor];
-  const reward = current?.observation?.score.reward;
+  const reward = current?.verdict?.reward;
   return (
     <section className={cx(styles, "timeline")} aria-label="Recorded steps">
       <button
@@ -115,6 +117,7 @@ function Timeline({
                   styles,
                   at === cursor && "is-current",
                   step.actor !== "person" && "is-search",
+                  step.verdict?.status === "disputed" && "is-disputed",
                 )}
               >
                 <b
@@ -152,6 +155,7 @@ function Timeline({
             <span>
               {settingText(actionOf(current).settings, experiment, (value) => compact(value, 3))}
               {reward !== undefined && reward !== null && `, reward ${signed(reward)}`}
+              {current.verdict?.status === "disputed" && ", reward disputed"}
             </span>
           </>
         ) : (
@@ -171,14 +175,15 @@ function HeldOutResult({
   experiment: ExperimentView;
   onClose: () => void;
 }) {
-  const scored = evaluation.cases.filter((item) => item.observation.score.reward !== null);
-  const mean =
-    scored.reduce((total, item) => total + (item.observation.score.reward ?? 0), 0) /
-    Math.max(1, scored.length);
-  const beaten = scored.filter(
-    (item) =>
-      item.random_reward !== null && (item.observation.score.reward ?? 0) > item.random_reward,
-  ).length;
+  const scored = evaluation.cases.flatMap((item) =>
+    item.verdict.reward === null
+      ? []
+      : [{ reward: item.verdict.reward, random: item.random_reward }],
+  );
+  const mean = scored.reduce((total, item) => total + item.reward, 0) / Math.max(1, scored.length);
+  const compared = scored.filter((item) => item.random !== null);
+  const beaten = compared.filter((item) => item.reward > (item.random ?? 0)).length;
+  const doubtful = evaluation.cases.filter((item) => item.verdict.status === "disputed").length;
   return (
     <section className={cx(styles, "held-out")} aria-label="Held-out results">
       <header>
@@ -193,10 +198,24 @@ function HeldOutResult({
         </button>
       </header>
       <p>
-        {settingText(evaluation.settings, experiment, compact)}. Mean reward <b>{signed(mean)}</b>{" "}
-        over {scored.length} case{scored.length === 1 ? "" : "s"}, ahead of an equally large random
-        push in {beaten}.
+        {settingText(evaluation.settings, experiment, compact)}.{" "}
+        {scored.length === 0 ? (
+          "No case has a reward that could be used."
+        ) : (
+          <>
+            Mean reward <b>{signed(mean)}</b> over {scored.length} case
+            {scored.length === 1 ? "" : "s"}, ahead of an equally large random push in {beaten} of{" "}
+            {compared.length}.
+          </>
+        )}
       </p>
+      {doubtful > 0 && (
+        <Notice tone="error">
+          {doubtful} case
+          {doubtful === 1 ? " has a disputed reward and is" : "s have disputed rewards and are"}{" "}
+          left out of the average.
+        </Notice>
+      )}
       {evaluation.times_opened > 1 && (
         <Notice>
           These cases have been opened {evaluation.times_opened} times for this question. Each look
@@ -218,11 +237,13 @@ function HeldOutResult({
                 {experiment.cases.find((entry) => entry.id === item.case)?.target ?? item.case}
               </th>
               <td>
-                {item.observation.score.reward === null
-                  ? "—"
-                  : signed(item.observation.score.reward)}
+                {item.verdict.reward === null ? item.verdict.status : signed(item.verdict.reward)}
               </td>
-              <td>{item.random_reward === null ? "—" : signed(item.random_reward)}</td>
+              <td>
+                {item.random_reward === null
+                  ? (item.random_verdict?.status ?? "—")
+                  : signed(item.random_reward)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -267,19 +288,23 @@ export function PlayView({
   const [confirming, setConfirming] = useState(false);
   const [active, setActive] = useState(experiment.parameters[0]?.id);
   const [measureId, setMeasureId] = useState<string>();
-  const queue = useRef<{ working: boolean; next?: Action; session?: string }>({ working: false });
+  const [pending, setPending] = useState(false);
+  const queue = useRef<{ working: boolean; next?: Action; session?: string; follow: boolean }>({
+    working: false,
+    follow: true,
+  });
   const searching = useRef<AbortController>(undefined);
 
   const report = useCallback((reason: unknown) => {
     setError(reason instanceof Error ? reason.message : String(reason));
   }, []);
 
-  const record = useCallback((step: StepRecord) => {
+  const record = useCallback((step: StepRecord, follow = true) => {
     setSteps((current) => {
-      setCursor(current.length);
+      if (follow) setCursor(current.length);
       return [...current, step];
     });
-    setError(step.error ?? undefined);
+    if (follow) setError(step.error ?? undefined);
   }, []);
 
   /** Send moves one at a time. While one is running, only the newest waiting move is kept. */
@@ -287,20 +312,27 @@ export function PlayView({
     async (action: Action) => {
       const line = queue.current;
       line.next = action;
+      line.follow = true;
       setReplayed(undefined);
       if (line.working || !line.session) return;
       line.working = true;
+      setPending(true);
       try {
         while (line.next && line.session) {
           const move: Action = line.next;
           line.next = undefined;
-          record(await api.takeStep(line.session, { ...move, seed: 151 }));
+          const step = await api.takeStep(line.session, { ...move, seed: 151 });
+          // An answer for a session that was closed or swapped meanwhile belongs nowhere here.
+          if (queue.current !== line) return;
+          // Someone who went back to read an earlier step is not pulled away from it.
+          record(step, line.follow);
         }
       } catch (reason) {
         line.next = undefined;
-        report(reason);
+        if (queue.current === line) report(reason);
       } finally {
         line.working = false;
+        if (queue.current === line) setPending(false);
       }
     },
     [record, report],
@@ -310,7 +342,8 @@ export function PlayView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
     let current = true;
-    queue.current = { working: false };
+    queue.current = { working: false, follow: true };
+    setPending(false);
     setBusy("opening");
     setSteps([]);
     setCursor(-1);
@@ -341,6 +374,7 @@ export function PlayView({
       .finally(() => current && setBusy(undefined));
     return () => {
       current = false;
+      queue.current = { working: false, follow: true };
       searching.current?.abort();
     };
   }, [digest, worker, sessionId]);
@@ -360,6 +394,9 @@ export function PlayView({
     (index: number) => {
       const step = steps[index];
       if (!step) return;
+      // Drop a move that has not been sent, and let one already sent be recorded quietly.
+      queue.current.next = undefined;
+      queue.current.follow = false;
       setCursor(index);
       const action = actionOf(step);
       setCaseId(action.case);
@@ -386,10 +423,11 @@ export function PlayView({
           record(step);
           const action = actionOf(step);
           setSettings(action.settings);
-          const reward = step.observation?.score.reward;
-          const top = best?.observation?.score.reward;
+          // Only a verified reward may choose where the search ends.
+          const reward = step.verdict?.reward;
+          const top = best?.verdict?.reward;
           if (
-            step.observation?.score.admissible &&
+            step.verdict?.admissible &&
             reward !== undefined &&
             reward !== null &&
             (top === undefined || top === null || reward > top)
@@ -413,6 +451,33 @@ export function PlayView({
         });
         setSettings(actionOf(best).settings);
       }
+    }
+  };
+
+  /** Visit a few points because someone asked, then return to where they were. */
+  const visit = async (places: Settings[]) => {
+    const line = queue.current;
+    if (!line.session || line.working) return;
+    const home = cursor;
+    line.working = true;
+    setPending(true);
+    try {
+      for (const place of places) {
+        const step = await api.takeStep(line.session, {
+          case: caseId,
+          settings: place,
+          condition: "edit",
+          seed: 151,
+        });
+        if (queue.current !== line) return;
+        record(step, false);
+      }
+      setCursor(home);
+    } catch (reason) {
+      if (queue.current === line) report(reason);
+    } finally {
+      line.working = false;
+      if (queue.current === line) setPending(false);
     }
   };
 
@@ -474,6 +539,9 @@ export function PlayView({
   const control = experiment.parameters.find((item) => item.id === active);
   const setting = control && settings[control.id];
   const current = experiment.cases.find((item) => item.id === caseId);
+  const paired = experiment.parameters.length > 1;
+  const surfaceMeasures = measures.filter((item) => !item.id.startsWith("change:"));
+  const trusted = shown?.verdict ? shown.verdict.status === "verified" : false;
   const occupied = busy === "search" || busy === "replay" || busy === "held-out";
 
   return (
@@ -617,18 +685,7 @@ export function PlayView({
       </aside>
 
       <div className={cx(styles, "stage")}>
-        {current && (
-          <div className={cx(styles, "case-banner")}>
-            <p>
-              <i>target</i> {current.target}
-            </p>
-            {current.source && (
-              <p>
-                <i>source</i> {current.source}
-              </p>
-            )}
-          </div>
-        )}
+        {current && <CaseTokens item={current} experiment={experiment} />}
         {error && <Notice tone="error">{error}</Notice>}
         {evaluation && (
           <HeldOutResult
@@ -639,13 +696,35 @@ export function PlayView({
         )}
         {observation ? (
           <>
+            <VerdictNote verdict={shown.verdict} quiet />
+            {paired && (
+              <PlaySurface
+                experiment={experiment}
+                rows={rows}
+                measures={surfaceMeasures}
+                caseId={caseId}
+                requested={settings}
+                evaluated={
+                  actionOf(shown).condition === "edit" ? actionOf(shown).settings : undefined
+                }
+                pending={pending}
+                disabled={occupied}
+                measureId={measureId}
+                onMeasure={setMeasureId}
+                onMove={(next) => {
+                  setRandom(false);
+                  move({ settings: next, condition: "edit" });
+                }}
+                onMeasureCorners={(places) => void visit(places)}
+              />
+            )}
             <OutcomeScale
               experiment={experiment}
               measurements={observation.measurements}
               range={range}
             />
-            <Goals experiment={experiment} score={observation.score} />
-            {measure && control && setting && (
+            {trusted && <Goals experiment={experiment} score={observation.score} />}
+            {!paired && measure && control && setting && (
               <section className={cx(styles, "trail")} aria-label="Where you have been">
                 <label className={cx(styles, "select")}>
                   <span>Your trail of</span>
@@ -687,8 +766,24 @@ export function PlayView({
       <aside className={cx(styles, "details")} aria-label="Reward and tokens">
         {observation && (
           <>
-            <RewardBreakdown experiment={experiment} score={observation.score} />
+            {trusted ? (
+              <>
+                <RewardBreakdown experiment={experiment} score={observation.score} />
+                <VerdictNote verdict={shown.verdict} />
+              </>
+            ) : (
+              experiment.has_objective && (
+                <section aria-label="Reward">
+                  <h3>Reward</h3>
+                  <p>No usable reward for this step.</p>
+                </section>
+              )
+            )}
             <TopTokens measurements={observation.measurements} />
+            <WatchedPlaces
+              experiment={experiment}
+              observations={observation.measurements.observations}
+            />
             <section className={cx(styles, "search")}>
               <h3>Recording</h3>
               <button

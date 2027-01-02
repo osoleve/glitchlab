@@ -1,9 +1,17 @@
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { moduleClassNames as cx } from "../moduleClassNames";
 import styles from "./Bench.module.css";
-import { compact, fraction } from "./strengths";
-import type { ExperimentView, ParameterSetting, ParameterView } from "./types";
+import { compact, fraction, signed } from "./strengths";
+import type {
+  CaseView,
+  ExperimentView,
+  Measurements,
+  ParameterSetting,
+  ParameterView,
+  Verdict,
+} from "./types";
+import { visibleText } from "./words";
 
 export function Notice({
   tone = "info",
@@ -17,6 +25,162 @@ export function Notice({
       {tone === "info" ? <Info size={14} /> : <AlertTriangle size={14} />}
       <span>{children}</span>
     </div>
+  );
+}
+
+/** Whether a reward was checked, and both numbers when it does not hold up. */
+export function VerdictNote({
+  verdict,
+  quiet = false,
+}: {
+  verdict: Verdict | null | undefined;
+  /** Say nothing when everything is in order. */
+  quiet?: boolean;
+}) {
+  if (!verdict) return null;
+  if (verdict.status === "verified") {
+    if (quiet || verdict.recomputed_reward === null) return null;
+    return (
+      <p className={cx(styles, "verified")}>
+        <CheckCircle2 size={13} aria-hidden="true" /> Recalculated from its measurements, and it
+        matches.
+      </p>
+    );
+  }
+  const disputed = verdict.status === "disputed";
+  return (
+    <Notice tone={disputed ? "error" : "warning"}>
+      <b>{disputed ? "Disputed reward, not used." : "Unchecked reward, not used."}</b>{" "}
+      {verdict.claimed_reward !== null && (
+        <>
+          The worker claimed <b>{signed(verdict.claimed_reward, 6)}</b>.{" "}
+        </>
+      )}
+      {verdict.recomputed_reward !== null && (
+        <>
+          Recalculated here from the same measurements:{" "}
+          <b>{signed(verdict.recomputed_reward, 6)}</b>.{" "}
+        </>
+      )}
+      {verdict.reasons.map((reason) => (
+        <span key={reason} className={cx(styles, "reason")}>
+          {reason}
+        </span>
+      ))}
+    </Notice>
+  );
+}
+
+/** One sentence as its numbered tokens, with the ones an experiment reaches marked. */
+function TokenRow({
+  label,
+  text,
+  tokens,
+  marks,
+}: {
+  label: string;
+  text: string;
+  tokens: string[];
+  marks: Map<number, string[]>;
+}) {
+  if (tokens.length === 0 || tokens.length > 40) {
+    return (
+      <p>
+        <i>{label}</i> {text}
+      </p>
+    );
+  }
+  return (
+    <p>
+      <i>{label}</i>{" "}
+      <span className={cx(styles, "token-row")}>
+        {tokens.map((token, index) => {
+          const why = marks.get(index);
+          return (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: a token is its position
+              key={index}
+              className={cx(styles, why && "is-marked")}
+              title={`Token ${index}${why ? `: ${why.join(", ")}` : ""}`}
+            >
+              {visibleText(token)}
+              <small>{index}</small>
+            </span>
+          );
+        })}
+      </span>
+    </p>
+  );
+}
+
+/** A case with token indexes, marking what is edited, watched and read. */
+export function CaseTokens({ item, experiment }: { item: CaseView; experiment: ExperimentView }) {
+  const marks = (side: "target" | "source") => {
+    const found = new Map<number, string[]>();
+    const add = (anchor: string, why: string) => {
+      const index = item.anchors?.[anchor]?.[side];
+      if (index === null || index === undefined) return;
+      found.set(index, [...new Set([...(found.get(index) ?? []), why])]);
+    };
+    for (const edit of experiment.parameters) {
+      if (side === "target") add(edit.anchor, edit.label);
+      else if (edit.operation === "interpolate") add(edit.anchor, `read by ${edit.label}`);
+    }
+    if (side === "target") {
+      for (const place of experiment.watched ?? []) add(place.anchor, place.label);
+      add(experiment.readout_anchor, "scores read here");
+    }
+    return found;
+  };
+  return (
+    <div className={cx(styles, "case-banner")}>
+      <TokenRow
+        label="target"
+        text={item.target}
+        tokens={item.target_tokens ?? []}
+        marks={marks("target")}
+      />
+      {item.source && (
+        <TokenRow
+          label="source"
+          text={item.source}
+          tokens={item.source_tokens ?? []}
+          marks={marks("source")}
+        />
+      )}
+    </div>
+  );
+}
+
+/** How far every watched state moved, and where it is. */
+export function WatchedPlaces({
+  experiment,
+  observations,
+}: {
+  experiment: ExperimentView;
+  observations: Measurements["observations"];
+}) {
+  const places = (experiment.watched ?? []).filter((place) => observations[place.id]);
+  if (places.length === 0) return null;
+  return (
+    <section className={cx(styles, "watched")} aria-label="Watched places">
+      <h3>Watched places</h3>
+      {places.map((place) => {
+        const seen = observations[place.id];
+        const site = experiment.sites.find((item) => item.id === place.site);
+        return (
+          <p key={place.id}>
+            <b>{place.label}</b> moved <b>{compact(seen.displacement_norm, 4)}</b>
+            <small>
+              {site?.label ?? place.site}, {place.anchor_label}. Length{" "}
+              {compact(seen.norm_before, 4)} → {compact(seen.norm_after, 4)}
+              {seen.projection_before !== null &&
+                `. Along the direction ${compact(seen.projection_before)} → ${compact(seen.projection_after ?? 0)}`}
+            </small>
+          </p>
+        );
+      })}
+    </section>
   );
 }
 

@@ -7,6 +7,21 @@ export const QUANTITY_LABELS: Record<string, string> = {
   outside_probability: "Probability outside every word group",
 };
 
+export const QUANTITY_UNITS: Record<string, string> = {
+  edit_norm: "activation units",
+  total_drift: "nats",
+  unrelated_drift: "nats",
+};
+
+export const QUANTITY_MEANINGS: Record<string, string> = {
+  edit_cost: "The sum of squared distances every edited state was moved.",
+  edit_norm: "How far the edited states were moved in all.",
+  total_drift: "KL divergence from the untouched next-token distribution. Zero means no change.",
+  unrelated_drift:
+    "KL divergence over tokens outside every word group. Lower means fewer side effects.",
+  outside_probability: "Chance that the next token is in none of the word groups.",
+};
+
 export const CONDITION_LABELS: Record<string, string> = {
   untouched: "Untouched",
   self_patch: "Self-patch",
@@ -19,7 +34,9 @@ export const STATUS_LABELS: Record<string, string> = {
   running: "Running",
   completed: "Finished",
   interrupted: "Interrupted",
+  stopping: "Stopping after the trial in progress",
   stopped: "Stopped",
+  over_evidence_limit: "Stopped at the evidence limit",
   failed: "Failed",
 };
 

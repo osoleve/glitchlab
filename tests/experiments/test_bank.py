@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from glitchlab.experiments.bench import Bench
 from glitchlab.experiments.bundle import read_archive, verify_files
+from glitchlab.experiments.library import ExperimentLibrary
+from glitchlab.experiments.results import trial_scores
 from glitchlab.experiments.toy_engine import ToyEngine
 
 from . import independent
@@ -99,3 +102,23 @@ def test_the_sign_changes_with_the_downstream_point() -> None:
     ):
         if first["beta"] == 0:
             assert first["river_minus_money"] == second["river_minus_money"]
+
+
+def test_group_scores_trace_back_to_raw_token_scores(compile_bundle, inventory, tmp_path) -> None:
+    bench = Bench(ExperimentLibrary(tmp_path), inventory)
+    bundle = compile_bundle(bank_graph())
+    run_id = bench.start(bundle, "first")
+    bench.wait(run_id, timeout=60)
+    receipt = bench.library.receipt(run_id, 16)
+    found = trial_scores(bundle, receipt, bench.library.read_evidence)
+    river = next(group for group in found.groups if group.label == "River")
+    words = {(word.text or "").strip() for word in river.words}
+    assert words == {"shore", "stream", "mud", "reeds", "current"}
+    by_hand = math.log(sum(math.exp(word.after) for word in river.words))
+    assert by_hand == pytest.approx(river.recorded_after, abs=1e-12)
+    assert river.after == pytest.approx(river.recorded_after, abs=1e-12)
+
+    def nothing(_digest: str) -> bytes:
+        raise KeyError("That array was not collected.")
+
+    assert "never arrived" in (trial_scores(bundle, receipt, nothing).unavailable or "")

@@ -79,7 +79,7 @@
       "control_ports": {},
       "position": {
         "x": 310,
-        "y": 475
+        "y": 485
       }
     },
     {
@@ -93,7 +93,7 @@
       "control_ports": {},
       "position": {
         "x": 310,
-        "y": 695
+        "y": 715
       }
     },
     {
@@ -125,7 +125,7 @@
       "control_ports": {},
       "position": {
         "x": 635,
-        "y": 290
+        "y": 330
       }
     },
     {
@@ -140,7 +140,7 @@
       "control_ports": {},
       "position": {
         "x": 635,
-        "y": 580
+        "y": 660
       }
     },
     {
@@ -174,7 +174,7 @@
       "control_ports": {},
       "position": {
         "x": 990,
-        "y": 290
+        "y": 300
       }
     },
     {
@@ -185,7 +185,7 @@
       "control_ports": {},
       "position": {
         "x": 990,
-        "y": 580
+        "y": 600
       }
     },
     {
@@ -199,8 +199,8 @@
       },
       "control_ports": {},
       "position": {
-        "x": 655,
-        "y": 860
+        "x": 990,
+        "y": 735
       }
     },
     {
@@ -214,7 +214,7 @@
       "control_ports": {},
       "position": {
         "x": 990,
-        "y": 760
+        "y": 955
       }
     },
     {
@@ -227,7 +227,7 @@
       "control_ports": {},
       "position": {
         "x": 1295,
-        "y": 620
+        "y": 760
       }
     },
     {
@@ -441,7 +441,7 @@
           "y": 175
         },
         "width": 270,
-        "height": 170
+        "height": 250
       }
     ]
   }

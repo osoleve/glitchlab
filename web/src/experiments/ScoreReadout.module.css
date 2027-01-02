@@ -4,8 +4,10 @@
 .tokens h3 {
   margin: 0;
   color: var(--text);
-  font-size: 13px;
+  font-family: var(--display);
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .scale header {
@@ -151,8 +153,10 @@
 
 .reward header strong {
   color: var(--text);
-  font-size: 30px;
-  font-weight: 650;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
   line-height: 1.1;
 }
 

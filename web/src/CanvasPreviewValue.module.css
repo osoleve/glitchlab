@@ -34,7 +34,7 @@
   padding: 8px;
   overflow: auto;
   color: var(--text);
-  font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 9.5px;
   line-height: 1.45;
   white-space: pre-wrap;

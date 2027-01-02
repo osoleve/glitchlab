@@ -2305,6 +2305,54 @@
         "title": "GraphTemplateSummary",
         "type": "object"
       },
+      "GroupScore": {
+        "description": "One word group worked out again from the raw scores of its tokens.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "description": "Pooled again here from the words above.",
+            "title": "Before",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "recorded_after": {
+            "title": "Recorded After",
+            "type": "number"
+          },
+          "recorded_before": {
+            "title": "Recorded Before",
+            "type": "number"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordScore"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "words",
+          "before",
+          "after",
+          "recorded_before",
+          "recorded_after"
+        ],
+        "title": "GroupScore",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -6266,6 +6314,40 @@
         "title": "TrialRow",
         "type": "object"
       },
+      "TrialScores": {
+        "description": "Where one trial's group scores came from.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupScore"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "score_space": {
+            "title": "Score Space",
+            "type": "string"
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the raw scores cannot be shown, when they cannot.",
+            "title": "Unavailable"
+          }
+        },
+        "required": [
+          "score_space",
+          "groups"
+        ],
+        "title": "TrialScores",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -6463,6 +6545,44 @@
           "edge_id"
         ],
         "title": "WirePresentation",
+        "type": "object"
+      },
+      "WordScore": {
+        "description": "One word in a group, with the raw score of its first token.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "token_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Token Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "token_ids",
+          "before",
+          "after"
+        ],
+        "title": "WordScore",
         "type": "object"
       },
       "WorkerDescription": {
@@ -7625,6 +7745,58 @@
           }
         },
         "summary": "Get Receipt",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/trials/{index}/scores": {
+      "get": {
+        "description": "Trace one trial's group scores back to the raw scores of their words.",
+        "operationId": "get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialScores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trial Scores",
         "tags": [
           "experiments"
         ]

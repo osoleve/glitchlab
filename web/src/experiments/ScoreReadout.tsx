@@ -244,8 +244,14 @@ export function RewardBreakdown({
 }
 
 /** The likeliest next tokens, each with its probability before and after. */
-export function TopTokens({ measurements }: { measurements: Measurements }) {
-  const tokens = measurements.top_tokens;
+export function TopTokens({
+  measurements,
+  limit: most,
+}: {
+  measurements: Measurements;
+  limit?: number;
+}) {
+  const tokens = measurements.top_tokens.slice(0, most);
   if (tokens.length === 0) return null;
   const limit = Math.max(
     ...tokens.map((token) => Math.max(token.probability_before, token.probability_after)),
