@@ -7,22 +7,32 @@ import {
   Bug,
   Cloud,
   Combine,
+  Compass,
+  Crosshair,
   Database,
   Eraser,
   Eye,
   EyeOff,
   FileInput,
   FileOutput,
+  FlaskConical,
+  Gauge,
   GitBranch,
   GitFork,
   Hash,
   Layers3,
   List,
+  OctagonAlert,
   PlugZap,
   Replace,
+  Rows3,
+  Scale,
   ScanText,
   Scissors,
+  SlidersHorizontal,
+  Snowflake,
   Sparkles,
+  Target,
   TextCursorInput,
   Users,
   WandSparkles,
@@ -32,6 +42,8 @@ import { type ComponentType, type CSSProperties, useEffect, useState } from "rea
 import { CanvasPreviewValue } from "./CanvasPreviewValue";
 import { ComparePreviewValue } from "./ComparePreviewValue";
 import { ErrorBoundary, NodeErrorFallback } from "./ErrorBoundary";
+import { fieldApplies } from "./experiments/inspectionFields";
+import { NodeFace } from "./experiments/NodeFace";
 import { selectedLoomText } from "./loom";
 import { moduleClassNames as cx } from "./moduleClassNames";
 import { loadRecentValues, type RecentValueKind, rememberRecentValue } from "./recentValues";
@@ -68,6 +80,19 @@ const ICONS: Record<string, ComponentType<{ size?: number; strokeWidth?: number 
   preview: Eye,
   compare_preview: Eye,
   flatten: List,
+  checkpoint: Snowflake,
+  freeze_cases: Rows3,
+  activation_site: Crosshair,
+  edit_activation: SlidersHorizontal,
+  contrast_direction: Compass,
+  direction_vector: Compass,
+  outcome_group: Layers3,
+  observe_activation: Gauge,
+  compare_outcomes: Scale,
+  penalty: Scale,
+  constraint: OctagonAlert,
+  objective: Target,
+  experiment: FlaskConical,
 };
 
 function summary(data: WorkflowNodeData): string {
@@ -253,7 +278,10 @@ function recentKindForField(kind: string, fieldName: string): RecentValueKind | 
 export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
   const Icon = data.kind.startsWith("workflow:") ? Workflow : (ICONS[data.kind] ?? Box);
   const inlineFields =
-    data.definition.editor === "loom" ? [] : data.definition.fields.filter((field) => field.inline);
+    data.definition.editor === "loom"
+      ? []
+      : data.definition.fields.filter((field) => field.inline && fieldApplies(field, data.config));
+  const hasFace = data.definition.category === "Experiment";
   const hasInlineTextarea = inlineFields.some((field) => field.control === "textarea");
   const isPreviewNode = data.kind === "preview" || data.kind === "compare_preview";
   const showCanvasPreview = isPreviewNode && data.canvasPreviewVisible !== false;
@@ -283,6 +311,8 @@ export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
         selected && "is-selected",
         hasInlineTextarea && "has-inline-textarea",
         showCanvasPreview && "has-canvas-preview",
+        hasFace && "has-face",
+        data.definition.face && `face-${data.definition.face}`,
         data.kind === "compare_preview" && "is-compare-preview",
         `status-${data.runStatus}`,
         data.executionScopeRole && `execution-scope-${data.executionScopeRole}`,
@@ -298,7 +328,6 @@ export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
         handleClassName={cx(styles, "workflow-resize-handle")}
         lineClassName={cx(styles, "workflow-resize-line")}
       />
-      <div className={cx(styles, "node-thread")} aria-hidden="true" />
       <header className={cx(styles, "node-header")}>
         <span className={cx(styles, "node-icon")} aria-hidden="true">
           <Icon size={16} strokeWidth={1.8} />
@@ -408,6 +437,13 @@ export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
                     onChange={(event) => update(event.target.value)}
                     aria-label={`${field.label} for ${data.title}`}
                   >
+                    {/* A setting nobody offers now must not pass for the first one in the list. */}
+                    {value !== undefined &&
+                      !field.options.some((option) => option.value === String(value)) && (
+                        <option value={String(value)}>
+                          {String(value) || "not set"} (not offered here)
+                        </option>
+                      )}
                     {field.options.map((option) => (
                       <option value={option.value} key={option.value}>
                         {option.label}
@@ -461,57 +497,61 @@ export function WorkflowNodeCard({ data, selected }: NodeProps<WorkflowNode>) {
         </section>
       )}
 
-      <div className={cx(styles, "node-inputs")}>
-        {data.definition.inputs.map((port) => (
-          <div
-            className={cx(
-              styles,
-              "node-port",
-              "node-port-input",
-              port.control && "is-control-port",
-              data.wireHover?.direction === "input" &&
-                data.wireHover.portName === port.name &&
-                "is-wire-hovered",
-            )}
-            style={
-              {
-                "--port-color": WIRE_COLOR_VALUES[wireColorForValueType(port.type)],
-              } as CSSProperties
-            }
-            key={port.name}
-            title={port.control ? `${port.label} control input` : undefined}
-          >
-            <Handle id={port.name} type="target" position={Position.Left} />
-            <span className={cx(styles, "port-label")}>{port.label}</span>
-            <em>{port.type}</em>
-          </div>
-        ))}
-      </div>
-      <div className={cx(styles, "node-outputs")}>
-        {data.definition.outputs.map((port) => (
-          <div
-            className={cx(
-              styles,
-              "node-port",
-              "node-port-output",
-              port.control && "is-control-port",
-              data.wireHover?.direction === "output" &&
-                data.wireHover.portName === port.name &&
-                "is-wire-hovered",
-            )}
-            style={
-              {
-                "--port-color": WIRE_COLOR_VALUES[wireColorForValueType(port.type)],
-              } as CSSProperties
-            }
-            key={port.name}
-            title={port.control ? `${port.label} control output` : undefined}
-          >
-            <em>{port.type}</em>
-            <span className={cx(styles, "port-label")}>{port.label}</span>
-            <Handle id={port.name} type="source" position={Position.Right} />
-          </div>
-        ))}
+      {hasFace && <NodeFace data={data} />}
+
+      <div className={cx(styles, "node-ports")}>
+        <div className={cx(styles, "node-inputs")}>
+          {data.definition.inputs.map((port) => (
+            <div
+              className={cx(
+                styles,
+                "node-port",
+                "node-port-input",
+                port.control && "is-control-port",
+                data.wireHover?.direction === "input" &&
+                  data.wireHover.portName === port.name &&
+                  "is-wire-hovered",
+              )}
+              style={
+                {
+                  "--port-color": WIRE_COLOR_VALUES[wireColorForValueType(port.type)],
+                } as CSSProperties
+              }
+              key={port.name}
+              title={port.control ? `${port.label} control input` : undefined}
+            >
+              <Handle id={port.name} type="target" position={Position.Left} />
+              <span className={cx(styles, "port-label")}>{port.label}</span>
+              <em>{port.type}</em>
+            </div>
+          ))}
+        </div>
+        <div className={cx(styles, "node-outputs")}>
+          {data.definition.outputs.map((port) => (
+            <div
+              className={cx(
+                styles,
+                "node-port",
+                "node-port-output",
+                port.control && "is-control-port",
+                data.wireHover?.direction === "output" &&
+                  data.wireHover.portName === port.name &&
+                  "is-wire-hovered",
+              )}
+              style={
+                {
+                  "--port-color": WIRE_COLOR_VALUES[wireColorForValueType(port.type)],
+                } as CSSProperties
+              }
+              key={port.name}
+              title={port.control ? `${port.label} control output` : undefined}
+            >
+              <em>{port.type}</em>
+              <span className={cx(styles, "port-label")}>{port.label}</span>
+              <Handle id={port.name} type="source" position={Position.Right} />
+            </div>
+          ))}
+        </div>
       </div>
     </article>
   );

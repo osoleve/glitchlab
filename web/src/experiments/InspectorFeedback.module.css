@@ -1,0 +1,55 @@
+.feedback {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.feedback ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedback li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.feedback li svg {
+  margin-top: 3px;
+}
+
+.feedback .is-error svg {
+  color: var(--red-ink);
+}
+
+.feedback .is-warning svg {
+  color: var(--gold-ink);
+}
+
+.feedback .is-info {
+  color: var(--muted);
+}
+
+.feedback summary {
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feedback p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.feedback p b {
+  color: var(--text-soft);
+}

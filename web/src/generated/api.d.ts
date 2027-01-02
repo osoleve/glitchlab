@@ -24,6 +24,470 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/experiments/bundles/{digest}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Bundle
+         * @description Download the exact payload a worker receives.
+         */
+        get: operations["download_bundle_api_experiments_bundles__digest__archive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Say how two runs differ.
+         */
+        get: operations["compare_api_experiments_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/compile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compile Graph
+         * @description Compile and store an experiment, returning what its payload contains.
+         */
+        post: operations["compile_graph_api_experiments_compile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate
+         * @description Open the held-out cases for one frozen setting.
+         */
+        post: operations["evaluate_api_experiments_evaluate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/evidence/{digest}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evidence
+         * @description Return one collected array. Arrays are never sent unless asked for.
+         */
+        get: operations["get_evidence_api_experiments_evidence__digest__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Archive
+         * @description Add an exported payload or run. The body is the zip itself.
+         */
+        post: operations["import_archive_api_experiments_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect
+         * @description Check a graph as it is being drawn. Nothing here runs a trial or calls a service.
+         */
+        post: operations["inspect_api_experiments_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description List recent runs and live sessions.
+         */
+        get: operations["list_runs_api_experiments_runs_get"];
+        put?: never;
+        /**
+         * Start Run
+         * @description Compile if needed, then start the run in the background.
+         */
+        post: operations["start_run_api_experiments_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description Return a run's progress.
+         */
+        get: operations["get_run_api_experiments_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Run
+         * @description Download a run with its payload, results, evidence and a readable report.
+         */
+        get: operations["download_run_api_experiments_runs__run_id__archive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get History
+         * @description Return a run's events and the graph that produced it.
+         */
+        get: operations["get_history_api_experiments_runs__run_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Results
+         * @description Read everything a run has produced so far.
+         */
+        get: operations["get_results_api_experiments_runs__run_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume Run
+         * @description Continue with the trials that have no result.
+         */
+        post: operations["resume_run_api_experiments_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Run
+         * @description Stop after the trial in progress.
+         */
+        post: operations["stop_run_api_experiments_runs__run_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/trials/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Receipt
+         * @description Return one trial's full receipt.
+         */
+        get: operations["get_receipt_api_experiments_runs__run_id__trials__index__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/runs/{run_id}/trials/{index}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trial Scores
+         * @description Trace one trial's group scores back to the raw scores of their words.
+         */
+        get: operations["get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Session
+         * @description Keep an experiment resident on a worker and start playing.
+         */
+        post: operations["open_session_api_experiments_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Session
+         * @description Return a session and everything done in it.
+         */
+        get: operations["get_session_api_experiments_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/sessions/{session_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay
+         * @description Do a recorded session again and check that the results are the same.
+         */
+        post: operations["replay_api_experiments_sessions__session_id__replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/sessions/{session_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search
+         * @description Let a simple search act, streaming each step as it happens.
+         */
+        post: operations["search_api_experiments_sessions__session_id__search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/sessions/{session_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Step
+         * @description Apply one action. The browser and any other controller use this same endpoint.
+         */
+        post: operations["take_step_api_experiments_sessions__session_id__steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workers
+         * @description Describe every configured worker.
+         */
+        get: operations["list_workers_api_experiments_workers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/graph-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Graph File
+         * @description Check a graph file and return it ready to edit. Nothing is saved.
+         */
+        post: operations["read_graph_file_api_graph_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/graph-templates": {
         parameters: {
             query?: never;
@@ -265,6 +729,195 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ActionParameter
+         * @description One bounded control: what it edits, where, and how far it may go.
+         *
+         *     Every edit starts from the state that arrives at the site, and a value of zero
+         *     leaves that state untouched.
+         */
+        ActionParameter: {
+            /** Anchor */
+            anchor: string;
+            /** Direction */
+            direction?: string | null;
+            /** Id */
+            id: string;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "interpolate" | "add_direction" | "attenuate";
+            /**
+             * Site Mode
+             * @default each
+             * @enum {string}
+             */
+            site_mode: "each" | "together";
+            /** Sites */
+            sites: string[];
+            /** Source Anchor */
+            source_anchor?: string | null;
+            /** Source Site */
+            source_site?: string | null;
+        };
+        /**
+         * ActivationPoint
+         * @description One named place inside a layer.
+         */
+        ActivationPoint: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * Anchor
+         * @description A named token position resolved separately in every case.
+         */
+        Anchor: {
+            /** Id */
+            id: string;
+            rule: components["schemas"]["AnchorRule"];
+        };
+        /**
+         * AnchorRule
+         * @description How each case's position was chosen, kept so new cases can be added the same way.
+         */
+        AnchorRule: {
+            /** Index */
+            index?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "last_token" | "text_match" | "index";
+            /** Occurrence */
+            occurrence?: number | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
+         * AppliedEdit
+         * @description What was actually changed at one site.
+         *
+         *     An edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the
+         *     state that arrived as both its before and its after.
+         */
+        AppliedEdit: {
+            /** After Sha256 */
+            after_sha256: string;
+            /** Before Sha256 */
+            before_sha256: string;
+            /** Displacement Norm */
+            displacement_norm: number;
+            /** Layer Index */
+            layer_index: number;
+            /** Parameter */
+            parameter: string;
+            /** Pass Number */
+            pass_number: number;
+            /** Point */
+            point: string;
+            /** Position */
+            position: number;
+            /** Site */
+            site: string;
+            /** Token Id */
+            token_id: number;
+            /** Value */
+            value: number;
+        };
+        /**
+         * AspectDifference
+         * @description One part of two experiments that is not the same.
+         */
+        AspectDifference: {
+            /** Aspect */
+            aspect: string;
+            /** Left */
+            left: string;
+            /** Right */
+            right: string;
+        };
+        /**
+         * AssetEntry
+         * @description A plain numerical array.
+         */
+        AssetEntry: {
+            /**
+             * Byte Order
+             * @default little
+             * @constant
+             */
+            byte_order: "little";
+            /** Bytes */
+            bytes: number;
+            /**
+             * Dtype
+             * @enum {string}
+             */
+            dtype: "float32" | "float64";
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Shape */
+            shape: number[];
+        };
+        /**
+         * Baseline
+         * @description The untouched scores one case is compared with.
+         */
+        Baseline: {
+            before: components["schemas"]["ScoreSet"];
+            source?: components["schemas"]["ScoreSet"] | null;
+        };
+        /**
+         * Budget
+         * @description Hard ceilings a worker must check before it starts.
+         */
+        Budget: {
+            /** Max Evidence Bytes */
+            max_evidence_bytes: number;
+            /** Max Trials */
+            max_trials: number;
+        };
+        /**
+         * CaseView
+         * @description One case in words.
+         */
+        CaseView: {
+            /** Anchors */
+            anchors: {
+                [key: string]: {
+                    [key: string]: number | null;
+                };
+            };
+            /** Family */
+            family: string;
+            /** Id */
+            id: string;
+            /** Source */
+            source: string | null;
+            /** Source Tokens */
+            source_tokens?: string[];
+            /** Split */
+            split: string;
+            /** Target */
+            target: string;
+            /** Target Tokens */
+            target_tokens?: string[];
+        };
+        /**
          * CatalogResponse
          * @description Complete catalog and live optional-plugin metadata.
          */
@@ -274,6 +927,146 @@ export interface components {
             /** Nodes */
             nodes: components["schemas"]["NodeDefinition"][];
             plugin: components["schemas"]["PluginStatus"];
+        };
+        /**
+         * CompileIssue
+         * @description One problem or remark, tied to the canvas node that can fix it.
+         */
+        CompileIssue: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Node Id */
+            node_id?: string | null;
+            /** Node Path */
+            node_path?: string[];
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+        };
+        /**
+         * CompiledExperimentResponse
+         * @description A stored experiment with its contents.
+         */
+        CompiledExperimentResponse: {
+            /** Archive Bytes */
+            archive_bytes: number;
+            experiment: components["schemas"]["ExperimentView"];
+            manifest: components["schemas"]["Manifest"];
+            plan: components["schemas"]["ExperimentPlan"];
+            report: components["schemas"]["ExperimentReport"];
+            /** Sample Cases */
+            sample_cases: {
+                [key: string]: unknown;
+            }[];
+            /** Sample Trials */
+            sample_trials: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * Constraint
+         * @description A limit that makes a setting inadmissible without changing its reward.
+         */
+        Constraint: {
+            /** Id */
+            id: string;
+            /** Maximum */
+            maximum: number;
+            /**
+             * Quantity
+             * @enum {string}
+             */
+            quantity: "edit_cost" | "edit_norm" | "total_drift" | "unrelated_drift" | "outside_probability";
+        };
+        /**
+         * ConstraintResult
+         * @description One limit and whether the setting stayed inside it.
+         */
+        ConstraintResult: {
+            /** Id */
+            id: string;
+            /** Maximum */
+            maximum: number;
+            /** Quantity */
+            quantity: string;
+            /** Satisfied */
+            satisfied: boolean;
+            /** Value */
+            value: number;
+        };
+        /**
+         * ContrastDirection
+         * @description Mean(source) − mean(target) activation over reference cases, measured by the worker.
+         */
+        ContrastDirection: {
+            /** Anchor */
+            anchor: string;
+            /** Case Ids */
+            case_ids: string[];
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "contrast";
+            /**
+             * Normalize
+             * @default none
+             * @enum {string}
+             */
+            normalize: "none" | "unit";
+            /**
+             * Site
+             * @description Measured here, or wherever the edit is applied when omitted.
+             */
+            site?: string | null;
+        };
+        /**
+         * ControlCheck
+         * @description Whether one kind of control behaved.
+         */
+        ControlCheck: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "self_patch" | "zero_strength" | "random_direction";
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+            /** Passed */
+            passed: number;
+            /** Total */
+            total: number;
+            /** Worst */
+            worst: number;
+        };
+        /**
+         * Controls
+         * @description Comparison conditions collected alongside the edits.
+         */
+        Controls: {
+            /**
+             * Random Direction Draws
+             * @default 0
+             */
+            random_direction_draws: number;
+            /**
+             * Self Patch
+             * @default true
+             */
+            self_patch: boolean;
+            /**
+             * Untouched
+             * @default true
+             */
+            untouched: boolean;
         };
         /**
          * DeleteGraphDocumentResponse
@@ -320,6 +1113,21 @@ export interface components {
             versions: number;
         };
         /**
+         * DistanceTerm
+         * @description A weighted-graph distance; improving it earns reward.
+         */
+        DistanceTerm: {
+            /** Id */
+            id: string;
+            /** Relations */
+            relations: components["schemas"]["Relation"][];
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /**
          * EdgesTransferredEvent
          * @description Named graph edges supplied values to one node without exposing the values.
          */
@@ -344,6 +1152,282 @@ export interface components {
             run_id: string;
             /** Sequence */
             sequence: number;
+        };
+        /**
+         * EvaluateRequest
+         * @description Freeze a setting and open the held-out cases.
+         */
+        EvaluateRequest: {
+            /** Experiment Digest */
+            experiment_digest: string;
+            /** Parent */
+            parent?: string | null;
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+            /** Worker */
+            worker: string;
+        };
+        /**
+         * EvaluatedCase
+         * @description One held-out case under a frozen setting.
+         */
+        EvaluatedCase: {
+            /** Case */
+            case: string;
+            observation: components["schemas"]["ObservationReply"];
+            /**
+             * Random Reward
+             * @description The random edit's reward, only when it could be verified.
+             */
+            random_reward?: number | null;
+            random_verdict?: components["schemas"]["ScoreVerdict"] | null;
+            verdict: components["schemas"]["ScoreVerdict"];
+        };
+        /**
+         * Evaluation
+         * @description A frozen setting tried on cases nobody tuned on.
+         */
+        Evaluation: {
+            /** Cases */
+            cases: components["schemas"]["EvaluatedCase"][];
+            /** Session Id */
+            session_id: string;
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+            /** Times Opened */
+            times_opened: number;
+        };
+        /**
+         * EvidenceReference
+         * @description A numerical array held by digest and fetched only on request.
+         */
+        EvidenceReference: {
+            /** Bytes */
+            bytes: number;
+            /** Dtype */
+            dtype: string;
+            /** Name */
+            name: string;
+            /** Sha256 */
+            sha256: string;
+            /** Shape */
+            shape: number[];
+        };
+        /**
+         * EvidenceResponse
+         * @description One collected array.
+         */
+        EvidenceResponse: {
+            /** Sha256 */
+            sha256: string;
+            /** Values */
+            values: number[];
+        };
+        /**
+         * ExperimentPlan
+         * @description Everything a worker needs besides the cases, the trial list and the assets.
+         */
+        ExperimentPlan: {
+            /** Anchors */
+            anchors: components["schemas"]["Anchor"][];
+            budget: components["schemas"]["Budget"];
+            /** Constraints */
+            constraints?: components["schemas"]["Constraint"][];
+            controls: components["schemas"]["Controls"];
+            /** Directions */
+            directions?: (components["schemas"]["ContrastDirection"] | components["schemas"]["VectorDirection"])[];
+            /**
+             * Episode
+             * @default fixed_prefix
+             * @constant
+             */
+            episode: "fixed_prefix";
+            model: components["schemas"]["ModelRequirement"];
+            numerics?: components["schemas"]["Numerics"];
+            objective?: components["schemas"]["Objective"] | null;
+            /** Observations */
+            observations?: components["schemas"]["Observation"][];
+            /** Parameters */
+            parameters?: components["schemas"]["ActionParameter"][];
+            readout: components["schemas"]["Readout"];
+            /**
+             * Retention
+             * @default scores
+             * @enum {string}
+             */
+            retention: "scores" | "vectors" | "distributions";
+            /** Sites */
+            sites?: components["schemas"]["Site"][];
+            strategy: components["schemas"]["Strategy"];
+        };
+        /**
+         * ExperimentReport
+         * @description The result of checking an experiment before anything runs.
+         */
+        ExperimentReport: {
+            /** Cases */
+            cases?: {
+                [key: string]: number;
+            };
+            /** Conditions */
+            conditions?: {
+                [key: string]: number;
+            };
+            /**
+             * Evidence Bytes
+             * @default 0
+             */
+            evidence_bytes: number;
+            /** Experiment Digest */
+            experiment_digest?: string | null;
+            /**
+             * Has Objective
+             * @default false
+             */
+            has_objective: boolean;
+            /** Issues */
+            issues: components["schemas"]["CompileIssue"][];
+            /** Ok */
+            ok: boolean;
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: string;
+            };
+            /** Parameters */
+            parameters?: components["schemas"]["ParameterSummary"][];
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /** Question Digest */
+            question_digest?: string | null;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Trial Count
+             * @default 0
+             */
+            trial_count: number;
+            /** Workers */
+            workers?: components["schemas"]["WorkerEligibility"][];
+        };
+        /**
+         * ExperimentRunHistoryResponse
+         * @description What happened during a run, and the graph it came from.
+         */
+        ExperimentRunHistoryResponse: {
+            /** Events */
+            events: components["schemas"]["RunEventRecord"][];
+            graph: components["schemas"]["GraphSpec"] | null;
+            /** Graph Digest */
+            graph_digest: string | null;
+            /** Node Id */
+            node_id: string | null;
+            /** Worker */
+            worker: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ExperimentRunListResponse
+         * @description Recent runs and live sessions.
+         */
+        ExperimentRunListResponse: {
+            /** Runs */
+            runs: components["schemas"]["RunSummary"][];
+            /** Sessions */
+            sessions: components["schemas"]["SessionSummary"][];
+        };
+        /**
+         * ExperimentRunResponse
+         * @description One run's current state.
+         */
+        ExperimentRunResponse: {
+            run: components["schemas"]["RunSummary"];
+        };
+        /**
+         * ExperimentSource
+         * @description An experiment, either drawn on a canvas or already stored.
+         */
+        ExperimentSource: {
+            /** Experiment Digest */
+            experiment_digest?: string | null;
+            graph?: components["schemas"]["GraphSpec"] | null;
+            /** Node Id */
+            node_id?: string | null;
+        };
+        /**
+         * ExperimentView
+         * @description An experiment described for people, from its bundle alone.
+         */
+        ExperimentView: {
+            /** Aspects */
+            aspects: {
+                [key: string]: string;
+            };
+            /** Cases */
+            cases: components["schemas"]["CaseView"][];
+            /** Components */
+            components: {
+                [key: string]: string;
+            };
+            /** Constraints */
+            constraints: {
+                [key: string]: string;
+            };
+            /** Digest */
+            digest: string;
+            /** Has Objective */
+            has_objective: boolean;
+            /** Model */
+            model: string;
+            /** Observations */
+            observations: {
+                [key: string]: string;
+            };
+            /** Outcomes */
+            outcomes: {
+                [key: string]: string;
+            };
+            /** Parameters */
+            parameters: components["schemas"]["ParameterView"][];
+            /** Question */
+            question: string;
+            /** Question Digest */
+            question_digest: string;
+            /** Readout Anchor */
+            readout_anchor: string;
+            /** Relations */
+            relations: components["schemas"]["RelationView"][];
+            /** Retention */
+            retention: string;
+            /** Score Space */
+            score_space: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Sites */
+            sites: components["schemas"]["SiteView"][];
+            /** Strategy */
+            strategy: string;
+            /** Title */
+            title: string;
+            /** Trials */
+            trials: number;
+            /** Watched */
+            watched: components["schemas"]["ObservationView"][];
         };
         /**
          * FieldDefinition
@@ -373,7 +1457,14 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file";
+            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file" | "checkpoint" | "cases" | "site" | "direction" | "edit" | "outcome" | "measurement" | "criterion" | "objective" | "constraint" | "experiment";
+            /**
+             * When
+             * @description Other field values that make this one relevant. Any listed value matches.
+             */
+            when?: {
+                [key: string]: unknown[];
+            } | null;
         };
         /**
          * FieldOption
@@ -384,6 +1475,18 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /**
+         * FileEntry
+         * @description One file's exact size and contents.
+         */
+        FileEntry: {
+            /** Bytes */
+            bytes: number;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
         };
         /**
          * FramePresentation
@@ -527,6 +1630,25 @@ export interface components {
             target_port: string;
         };
         /**
+         * GraphFileRequest
+         * @description The contents of a graph file, before anything about it is known to be valid.
+         */
+        GraphFileRequest: {
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * GraphFileResponse
+         * @description A graph read from a file, plus the definitions its nodes need.
+         */
+        GraphFileResponse: {
+            /** Definitions */
+            definitions: components["schemas"]["NodeDefinition"][];
+            graph: components["schemas"]["GraphSpec"];
+        };
+        /**
          * GraphNode
          * @description A configured node in a Glitchlab graph.
          */
@@ -615,6 +1737,29 @@ export interface components {
             /** Node Count */
             node_count: number;
         };
+        /**
+         * GroupScore
+         * @description One word group worked out again from the raw scores of its tokens.
+         */
+        GroupScore: {
+            /** After */
+            after: number;
+            /**
+             * Before
+             * @description Pooled again here from the words above.
+             */
+            before: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Recorded After */
+            recorded_after: number;
+            /** Recorded Before */
+            recorded_before: number;
+            /** Words */
+            words: components["schemas"]["WordScore"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -635,6 +1780,42 @@ export interface components {
             version: string;
             /** Workspace */
             workspace: string;
+        };
+        /**
+         * ImportResponse
+         * @description What an uploaded file turned out to hold.
+         */
+        ImportResponse: {
+            /** Experiment Digest */
+            experiment_digest: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "experiment" | "run";
+            /** Run Id */
+            run_id?: string | null;
+        };
+        /**
+         * InspectRequest
+         * @description A graph to check as it stands.
+         */
+        InspectRequest: {
+            graph: components["schemas"]["GraphSpec"];
+        };
+        /**
+         * InspectionResponse
+         * @description Live feedback for every experiment node and whatever feeds it.
+         */
+        InspectionResponse: {
+            /** Experiments */
+            experiments: {
+                [key: string]: components["schemas"]["ExperimentReport"];
+            };
+            /** Nodes */
+            nodes: {
+                [key: string]: components["schemas"]["NodeInspection"];
+            };
         };
         /**
          * LoadGraphDocumentResponse
@@ -728,6 +1909,175 @@ export interface components {
             version: 1;
         };
         /**
+         * Manifest
+         * @description The bundle's table of contents and identity.
+         */
+        Manifest: {
+            /**
+             * Annotations
+             * @description Names for people. Excluded from both digests.
+             */
+            annotations?: {
+                [key: string]: unknown;
+            };
+            /** Assets */
+            assets?: components["schemas"]["AssetEntry"][];
+            /** Experiment Digest */
+            experiment_digest: string;
+            /** Files */
+            files: components["schemas"]["FileEntry"][];
+            /**
+             * Format
+             * @default activation-experiment
+             * @constant
+             */
+            format: "activation-experiment";
+            /**
+             * Format Version
+             * @default 1
+             * @constant
+             */
+            format_version: 1;
+            /** Question Digest */
+            question_digest: string;
+            /** Required Operations */
+            required_operations: string[];
+        };
+        /**
+         * MatchedTrial
+         * @description The same trial in two runs.
+         */
+        MatchedTrial: {
+            /**
+             * Basis
+             * @description Requested trials ask for the same edits. Performed trials ask for different ones, and come to the same computation once edits of strength zero are skipped.
+             * @enum {string}
+             */
+            basis: "requested" | "performed";
+            /** Identical */
+            identical: boolean;
+            /** Label */
+            label: string;
+            /** Largest Difference */
+            largest_difference: number;
+            /** Left */
+            left: number;
+            /** Left Reward */
+            left_reward: number | null;
+            left_verdict: components["schemas"]["ScoreVerdict"];
+            /** Right */
+            right: number;
+            /** Right Reward */
+            right_reward: number | null;
+            right_verdict: components["schemas"]["ScoreVerdict"];
+            /**
+             * Trusted
+             * @description False when either measurement is in doubt.
+             */
+            trusted: boolean;
+        };
+        /**
+         * Measurements
+         * @description Raw measured values. Objectives are always recomputable from these alone.
+         */
+        Measurements: {
+            after: components["schemas"]["ScoreSet"];
+            before: components["schemas"]["ScoreSet"];
+            /** Observations */
+            observations?: {
+                [key: string]: components["schemas"]["SiteMovement"];
+            };
+            /** Quantities */
+            quantities: {
+                [key: string]: number;
+            };
+            /**
+             * Score Space
+             * @enum {string}
+             */
+            score_space: "logit" | "log_probability";
+            source?: components["schemas"]["ScoreSet"] | null;
+            /** Top Tokens */
+            top_tokens?: components["schemas"]["TokenMovement"][];
+        };
+        /**
+         * ModelDescriptor
+         * @description A worker's account of one installed model.
+         */
+        ModelDescriptor: {
+            /** Activation Dtype */
+            activation_dtype: string;
+            /** Checkpoint Digest */
+            checkpoint_digest: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Label */
+            label: string;
+            /** Layers */
+            layers: number;
+            /** Max Tokens */
+            max_tokens: number;
+            /** Notes */
+            notes?: string[];
+            /** Passes */
+            passes: number;
+            /** Points */
+            points: components["schemas"]["ActivationPoint"][];
+            /** Ref */
+            ref: string;
+            /** Repeated Layers */
+            repeated_layers?: number[];
+            /** Score Dtype */
+            score_dtype: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Sites */
+            sites: components["schemas"]["SiteSupport"][];
+            /** Tokenizer Digest */
+            tokenizer_digest: string;
+            /**
+             * Vocabulary
+             * @default full
+             * @enum {string}
+             */
+            vocabulary: "full" | "partial";
+            /** Vocabulary Size */
+            vocabulary_size: number;
+            /** Width */
+            width: number;
+        };
+        /**
+         * ModelRequirement
+         * @description What the worker must have installed before it may run a trial.
+         */
+        ModelRequirement: {
+            /** Checkpoint Digest */
+            checkpoint_digest: string;
+            /**
+             * Prompt Template
+             * @default none
+             * @constant
+             */
+            prompt_template: "none";
+            /** Ref */
+            ref: string;
+            /** Tokenizer Digest */
+            tokenizer_digest: string;
+            /**
+             * Vocabulary
+             * @default full
+             * @constant
+             */
+            vocabulary: "full";
+            /** Vocabulary Size */
+            vocabulary_size: number;
+            /** Width */
+            width: number;
+        };
+        /**
          * NodeCompletedEvent
          * @description A node completed successfully.
          */
@@ -766,6 +2116,11 @@ export interface components {
             description: string;
             /** Editor */
             editor?: "loom" | null;
+            /**
+             * Face
+             * @description A direct-manipulation view drawn on the canvas node.
+             */
+            face?: ("checkpoint" | "cases" | "site" | "edit" | "words" | "comparison" | "objective" | "experiment") | null;
             /** Fields */
             fields: components["schemas"]["FieldDefinition"][];
             /** Inputs */
@@ -813,6 +2168,28 @@ export interface components {
             run_id: string;
             /** Sequence */
             sequence: number;
+        };
+        /**
+         * NodeInspection
+         * @description What is known about one node right now.
+         */
+        NodeInspection: {
+            /** Issues */
+            issues?: components["schemas"]["CompileIssue"][];
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "incomplete" | "waiting" | "needs_run" | "error";
+            /** View */
+            view?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * NodePreviewPresentation
@@ -907,6 +2284,203 @@ export interface components {
             width: number;
         };
         /**
+         * Numerics
+         * @description Agreement required between conditions that ought to be identical.
+         */
+        Numerics: {
+            /**
+             * Control Tolerance
+             * @default 0.000001
+             */
+            control_tolerance: number;
+        };
+        /**
+         * Objective
+         * @description Reward = Σ weight·(distance before − distance after) − Σ weight·penalty.
+         */
+        Objective: {
+            /** Distances */
+            distances?: components["schemas"]["DistanceTerm"][];
+            /** Penalties */
+            penalties?: components["schemas"]["PenaltyTerm"][];
+        };
+        /**
+         * Observation
+         * @description Record how one site moved, optionally projected on a direction.
+         */
+        Observation: {
+            /** Anchor */
+            anchor: string;
+            /** Direction */
+            direction?: string | null;
+            /** Id */
+            id: string;
+            /** Site */
+            site: string;
+        };
+        /**
+         * ObservationReply
+         * @description Everything a controller may see after one action.
+         */
+        ObservationReply: {
+            /** Case */
+            case: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Edits */
+            edits: components["schemas"]["AppliedEdit"][];
+            /**
+             * Evidence
+             * @description Arrays the digest covers. Absent only in steps recorded before it was added.
+             */
+            evidence?: components["schemas"]["EvidenceReference"][] | null;
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /** Identity Version */
+            identity_version?: (1 | 2) | null;
+            measurements: components["schemas"]["Measurements"];
+            /**
+             * Protocol Version
+             * @default 1
+             * @constant
+             */
+            protocol_version: 1;
+            /** Result Sha256 */
+            result_sha256: string;
+            score: components["schemas"]["ScoreCard"];
+            /** Session Id */
+            session_id: string;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Type
+             * @default observation
+             * @constant
+             */
+            type: "observation";
+            /** Update */
+            update: number;
+        };
+        /**
+         * ObservationView
+         * @description One place whose activation every trial measures without changing it.
+         */
+        ObservationView: {
+            /** Anchor */
+            anchor: string;
+            /** Anchor Label */
+            anchor_label: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Projected */
+            projected: boolean;
+            /** Site */
+            site: string;
+        };
+        /**
+         * OpenSessionRequest
+         * @description Start playing with an experiment on one worker.
+         */
+        OpenSessionRequest: {
+            /** Experiment Digest */
+            experiment_digest?: string | null;
+            graph?: components["schemas"]["GraphSpec"] | null;
+            /** Node Id */
+            node_id?: string | null;
+            /** Worker */
+            worker: string;
+        };
+        /**
+         * Outcome
+         * @description A set of exact continuations whose scores are pooled with log-sum-exp.
+         */
+        Outcome: {
+            /** Id */
+            id: string;
+            /** Members */
+            members: number[][];
+        };
+        /**
+         * ParameterSetting
+         * @description One control's value and the sites it touches in this trial.
+         */
+        ParameterSetting: {
+            /** Sites */
+            sites: string[];
+            /** Value */
+            value: number;
+        };
+        /**
+         * ParameterSummary
+         * @description One control as people see it.
+         */
+        ParameterSummary: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /** Operation */
+            operation: string;
+            /** Site Mode */
+            site_mode: string;
+            /** Sites */
+            sites: string[];
+            /** Values */
+            values: number[];
+        };
+        /**
+         * ParameterView
+         * @description One control, with the sites and range it allows.
+         */
+        ParameterView: {
+            /** Anchor */
+            anchor: string;
+            /** Anchor Label */
+            anchor_label: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /** Operation */
+            operation: string;
+            /** Site Mode */
+            site_mode: string;
+            /** Sites */
+            sites: string[];
+            /** Source Place */
+            source_place?: string | null;
+            /** Values */
+            values: number[];
+        };
+        /**
+         * PenaltyTerm
+         * @description A nonnegative side effect that costs reward.
+         */
+        PenaltyTerm: {
+            /** Id */
+            id: string;
+            /**
+             * Quantity
+             * @enum {string}
+             */
+            quantity: "edit_cost" | "edit_norm" | "total_drift" | "unrelated_drift" | "outside_probability";
+            /** Weight */
+            weight: number;
+        };
+        /**
          * PluginStatus
          * @description Availability metadata for the optional Glitchlings integration.
          */
@@ -939,7 +2513,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file";
+            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file" | "checkpoint" | "cases" | "site" | "direction" | "edit" | "outcome" | "measurement" | "criterion" | "objective" | "constraint" | "experiment";
         };
         /**
          * Position
@@ -956,6 +2530,210 @@ export interface components {
              * @default 0
              */
             y: number;
+        };
+        /**
+         * Readout
+         * @description Where next-token scores are read and how they are grouped.
+         */
+        Readout: {
+            /** Anchor */
+            anchor: string;
+            /** Outcomes */
+            outcomes?: components["schemas"]["Outcome"][];
+            /**
+             * Score Space
+             * @enum {string}
+             */
+            score_space: "logit" | "log_probability";
+            /**
+             * Top Tokens
+             * @default 8
+             */
+            top_tokens: number;
+        };
+        /**
+         * Receipt
+         * @description The committed outcome of one attempt at one trial.
+         */
+        Receipt: {
+            /** Attempt Id */
+            attempt_id: string;
+            /**
+             * Duration Ms
+             * @default 0
+             */
+            duration_ms: number;
+            /** Edits */
+            edits?: components["schemas"]["AppliedEdit"][];
+            /** Environment */
+            environment?: {
+                [key: string]: string;
+            };
+            /** Error */
+            error?: string | null;
+            /** Evidence */
+            evidence?: components["schemas"]["EvidenceReference"][];
+            /** Experiment Digest */
+            experiment_digest: string;
+            /**
+             * Format Version
+             * @default 1
+             * @constant
+             */
+            format_version: 1;
+            /**
+             * Identity Version
+             * @description Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.
+             */
+            identity_version?: (1 | 2) | null;
+            /** Measurement Key */
+            measurement_key: string;
+            measurements?: components["schemas"]["Measurements"] | null;
+            /** Result Sha256 */
+            result_sha256: string;
+            /** Run Id */
+            run_id: string;
+            score?: components["schemas"]["ScoreCard"] | null;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "failed" | "unscorable";
+            trial: components["schemas"]["Trial"];
+            /** Trial Key */
+            trial_key: string;
+        };
+        /**
+         * ReceiptResponse
+         * @description One trial in full.
+         */
+        ReceiptResponse: {
+            /** Collected */
+            collected: string[];
+            /** Conflicts */
+            conflicts: components["schemas"]["Receipt"][];
+            receipt: components["schemas"]["Receipt"];
+            verdict: components["schemas"]["ScoreVerdict"];
+        };
+        /**
+         * Relation
+         * @description A weighted edge saying what score(a) − score(b) should become.
+         */
+        Relation: {
+            /** A */
+            a: string;
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /** B */
+            b: string;
+            /**
+             * Goal
+             * @enum {string}
+             */
+            goal: "match_source" | "reach" | "shift" | "hold";
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /**
+         * RelationScore
+         * @description One comparison edge with its actual and wanted gap.
+         */
+        RelationScore: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** Gap After */
+            gap_after: number;
+            /** Gap Before */
+            gap_before: number;
+            /** Gap Target */
+            gap_target: number;
+            /** Goal */
+            goal: string;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * RelationView
+         * @description One comparison the objective makes.
+         */
+        RelationView: {
+            /** A */
+            a: string;
+            /** Amount */
+            amount: number;
+            /** B */
+            b: string;
+            /** Goal */
+            goal: string;
+            /** Sentence */
+            sentence: string;
+            /** Term */
+            term: string;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * ReplayCheck
+         * @description One recorded step compared with the same action done again.
+         */
+        ReplayCheck: {
+            /** Error */
+            error?: string | null;
+            /** Identical */
+            identical: boolean;
+            /** Largest Difference */
+            largest_difference: number;
+            /** Step */
+            step: number;
+        };
+        /**
+         * ReplayResponse
+         * @description A recorded session done again.
+         */
+        ReplayResponse: {
+            /** Identical */
+            identical: boolean;
+            /** Steps */
+            steps: components["schemas"]["ReplayCheck"][];
+        };
+        /**
+         * RunComparison
+         * @description Two runs side by side.
+         */
+        RunComparison: {
+            /**
+             * Ambiguous
+             * @default 0
+             */
+            ambiguous: number;
+            /** Differences */
+            differences: components["schemas"]["AspectDifference"][];
+            /** Largest Difference */
+            largest_difference: number;
+            left: components["schemas"]["RunSummary"];
+            /** Matched */
+            matched: components["schemas"]["MatchedTrial"][];
+            /** Remarks */
+            remarks: string[];
+            right: components["schemas"]["RunSummary"];
+            /** Same Experiment */
+            same_experiment: boolean;
+            /** Same Question */
+            same_question: boolean;
+            /** Unmatched Left */
+            unmatched_left: number;
+            /** Unmatched Right */
+            unmatched_right: number;
         };
         /**
          * RunCompletedEvent
@@ -1001,6 +2779,22 @@ export interface components {
             detail: components["schemas"]["RunErrorDetail"] | components["schemas"]["ValidationIssue"][];
         };
         RunEvent: components["schemas"]["RunStartedEvent"] | components["schemas"]["RunPlannedEvent"] | components["schemas"]["NodeStartedEvent"] | components["schemas"]["EdgesTransferredEvent"] | components["schemas"]["NodeCompletedEvent"] | components["schemas"]["NodeFailedEvent"] | components["schemas"]["RunCompletedEvent"] | components["schemas"]["RunFailedEvent"];
+        /**
+         * RunEventRecord
+         * @description One line of a run's history.
+         */
+        RunEventRecord: {
+            /** At */
+            at: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Sequence */
+            sequence: number;
+            /** Type */
+            type: string;
+        };
         /**
          * RunFailedEvent
          * @description Terminal failed event containing the ordinary structured error detail.
@@ -1134,6 +2928,26 @@ export interface components {
             };
         };
         /**
+         * RunResults
+         * @description Everything the results view needs.
+         */
+        RunResults: {
+            /** Baselines */
+            baselines: {
+                [key: string]: components["schemas"]["Baseline"];
+            };
+            /** Controls */
+            controls: components["schemas"]["ControlCheck"][];
+            experiment: components["schemas"]["ExperimentView"];
+            /** Remarks */
+            remarks: string[];
+            /** Rows */
+            rows: components["schemas"]["TrialRow"][];
+            run: components["schemas"]["RunSummary"];
+            /** Settings */
+            settings: components["schemas"]["SettingSummary"][];
+        };
+        /**
          * RunScope
          * @description Requested portion of a submitted graph to execute.
          */
@@ -1176,6 +2990,69 @@ export interface components {
          */
         RunStreamEvent: components["schemas"]["RunEvent"];
         /**
+         * RunSummary
+         * @description One run as shown in a list.
+         */
+        RunSummary: {
+            /** Committed */
+            committed: number;
+            /** Conflicts */
+            conflicts: number;
+            /** Created At */
+            created_at: string;
+            /**
+             * Disputed
+             * @default 0
+             */
+            disputed: number;
+            /**
+             * Evidence Bytes
+             * @default 0
+             */
+            evidence_bytes: number;
+            /**
+             * Evidence Missing
+             * @default 0
+             */
+            evidence_missing: number;
+            /** Experiment Digest */
+            experiment_digest: string;
+            /** Failed */
+            failed: number;
+            /** Finished At */
+            finished_at: string | null;
+            /** Has Graph */
+            has_graph: boolean;
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /** Question */
+            question: string;
+            /** Question Digest */
+            question_digest: string;
+            /** Simulated */
+            simulated: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "stopping" | "completed" | "interrupted" | "stopped" | "over_evidence_limit" | "failed";
+            /** Title */
+            title: string;
+            /** Trials */
+            trials: number;
+            /**
+             * Unscorable
+             * @default 0
+             */
+            unscorable: number;
+            /** Worker */
+            worker: string;
+            /** Worker Label */
+            worker_label: string;
+        };
+        /**
          * SaveWorkflowResponse
          * @description A saved workflow and every catalog definition derived from it.
          */
@@ -1183,6 +3060,478 @@ export interface components {
             /** Definitions */
             definitions: components["schemas"]["NodeDefinition"][];
             workflow: components["schemas"]["WorkflowSpec"];
+        };
+        /**
+         * ScoreCard
+         * @description Reward with every component that produced it.
+         */
+        ScoreCard: {
+            /** Admissible */
+            admissible: boolean;
+            /** Components */
+            components: components["schemas"]["ScoreComponent"][];
+            /** Constraints */
+            constraints: components["schemas"]["ConstraintResult"][];
+            /** Reward */
+            reward: number | null;
+        };
+        /**
+         * ScoreComponent
+         * @description One inspectable contribution to reward.
+         */
+        ScoreComponent: {
+            /** Contribution */
+            contribution: number;
+            /** Distance After */
+            distance_after?: number | null;
+            /** Distance Before */
+            distance_before?: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "distance" | "penalty";
+            /** Quantity */
+            quantity?: string | null;
+            /** Relations */
+            relations?: components["schemas"]["RelationScore"][];
+            /** Value */
+            value: number;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * ScoreSet
+         * @description Raw group scores from one forward computation.
+         */
+        ScoreSet: {
+            /** Distribution Sha256 */
+            distribution_sha256: string;
+            /** Outcomes */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Outside Probability */
+            outside_probability: number;
+            /** Probabilities */
+            probabilities: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ScoreVerdict
+         * @description What a worker claimed, what its measurements support, and whether they agree.
+         */
+        ScoreVerdict: {
+            /**
+             * Admissible
+             * @default false
+             */
+            admissible: boolean;
+            /** Claimed Reward */
+            claimed_reward?: number | null;
+            /**
+             * Measurements Sound
+             * @description False when the measurements themselves are in doubt, not only the reward.
+             * @default true
+             */
+            measurements_sound: boolean;
+            /** Reasons */
+            reasons?: string[];
+            /** Recomputed Reward */
+            recomputed_reward?: number | null;
+            /**
+             * Reward
+             * @description The reward decisions may use. Absent unless verified.
+             */
+            reward?: number | null;
+            /**
+             * Status
+             * @description Unverified means there was not enough evidence to check, in either direction.
+             * @enum {string}
+             */
+            status: "verified" | "disputed" | "unverified";
+        };
+        /**
+         * SearchRequest
+         * @description Let a simple search choose the actions instead of a person.
+         */
+        SearchRequest: {
+            /** Case */
+            case: string;
+            /**
+             * Method
+             * @default climb
+             * @enum {string}
+             */
+            method: "random" | "climb";
+            /**
+             * Seed
+             * @default 151
+             */
+            seed: number;
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+            /**
+             * Steps
+             * @default 24
+             */
+            steps: number;
+        };
+        /**
+         * SessionResponse
+         * @description A live session, its experiment and its recorded steps.
+         */
+        SessionResponse: {
+            experiment: components["schemas"]["ExperimentView"];
+            session: components["schemas"]["SessionSummary"];
+            /** Steps */
+            steps: components["schemas"]["StepRecord"][];
+        };
+        /**
+         * SessionSummary
+         * @description One live session as shown in a list.
+         */
+        SessionSummary: {
+            /** Experiment Digest */
+            experiment_digest: string;
+            /** Id */
+            id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "play" | "evaluate";
+            /** Opened At */
+            opened_at: string;
+            /** Parent */
+            parent: string | null;
+            /** Question Digest */
+            question_digest: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Steps */
+            steps: number;
+            /** Title */
+            title: string;
+            /** Worker */
+            worker: string;
+        };
+        /**
+         * SettingSummary
+         * @description One setting averaged over every case it was tried on.
+         */
+        SettingSummary: {
+            /** Admissible */
+            admissible: boolean;
+            /** Cases */
+            cases: number;
+            /** Highest Reward */
+            highest_reward: number;
+            /**
+             * Left Out
+             * @description Cases with no verified reward here.
+             * @default 0
+             */
+            left_out: number;
+            /** Lowest Reward */
+            lowest_reward: number;
+            /** Mean Reward */
+            mean_reward: number;
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+            /** Trials */
+            trials: number[];
+        };
+        /**
+         * Site
+         * @description One point in the computation. Layers count from zero and passes from one.
+         */
+        Site: {
+            /** Id */
+            id: string;
+            /** Layer Index */
+            layer_index: number;
+            /** Pass Number */
+            pass_number: number;
+            /** Point */
+            point: string;
+        };
+        /**
+         * SiteMovement
+         * @description How far an observed site moved from its untouched state.
+         */
+        SiteMovement: {
+            /** Displacement Norm */
+            displacement_norm: number;
+            /** Norm After */
+            norm_after: number;
+            /** Norm Before */
+            norm_before: number;
+            /** Projection After */
+            projection_after?: number | null;
+            /** Projection Before */
+            projection_before?: number | null;
+        };
+        /**
+         * SiteSupport
+         * @description Which passes and points of one layer can be read and edited.
+         */
+        SiteSupport: {
+            /** Layer Index */
+            layer_index: number;
+            /** Passes */
+            passes: number[];
+            /** Points */
+            points: string[];
+            /**
+             * Positions
+             * @default any
+             * @enum {string}
+             */
+            positions: "any" | "last_input_token";
+        };
+        /**
+         * SiteView
+         * @description One place in the model.
+         */
+        SiteView: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Layer Index */
+            layer_index: number;
+            /** Pass Number */
+            pass_number: number;
+            /** Point */
+            point: string;
+            /** Point Label */
+            point_label: string;
+        };
+        /**
+         * StartExperimentRunRequest
+         * @description Run an experiment on one worker.
+         */
+        StartExperimentRunRequest: {
+            /** Experiment Digest */
+            experiment_digest?: string | null;
+            graph?: components["schemas"]["GraphSpec"] | null;
+            /** Node Id */
+            node_id?: string | null;
+            /** Worker */
+            worker: string;
+        };
+        /**
+         * StepRecord
+         * @description One recorded action, who chose it, and what came back.
+         */
+        StepRecord: {
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            /** Actor */
+            actor: string;
+            /** At */
+            at: string;
+            /** Error */
+            error?: string | null;
+            observation?: components["schemas"]["ObservationReply"] | null;
+            /** Step */
+            step: number;
+            verdict?: components["schemas"]["ScoreVerdict"] | null;
+        };
+        /**
+         * StepRequest
+         * @description One action.
+         */
+        StepRequest: {
+            /**
+             * Actor
+             * @default person
+             */
+            actor: string;
+            /** Case */
+            case: string;
+            /**
+             * Condition
+             * @default edit
+             * @enum {string}
+             */
+            condition: "edit" | "random_direction";
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /** Settings */
+            settings?: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+        };
+        /**
+         * Strategy
+         * @description How settings were chosen. Changing this leaves the scientific question alone.
+         */
+        Strategy: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "grid" | "one_at_a_time" | "random";
+            /**
+             * Samples
+             * @default 0
+             */
+            samples: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /** Values */
+            values?: {
+                [key: string]: number[];
+            };
+        };
+        /**
+         * TokenMovement
+         * @description One next token before and after the edit.
+         */
+        TokenMovement: {
+            /** Probability After */
+            probability_after: number;
+            /** Probability Before */
+            probability_before: number;
+            /** Score After */
+            score_after: number;
+            /** Score Before */
+            score_before: number;
+            /** Text */
+            text: string;
+            /** Token Id */
+            token_id: number;
+        };
+        /**
+         * Trial
+         * @description One logical trial. Its key is derived from the experiment digest and this record.
+         */
+        Trial: {
+            /** Case */
+            case: string;
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "untouched" | "self_patch" | "edit" | "random_direction";
+            /**
+             * Draw
+             * @default 0
+             */
+            draw: number;
+            /** Index */
+            index: number;
+            /**
+             * Pair
+             * @default
+             */
+            pair: string;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /** Settings */
+            settings?: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+        };
+        /**
+         * TrialRow
+         * @description One trial, compact enough to list thousands.
+         */
+        TrialRow: {
+            /**
+             * Admissible
+             * @default true
+             */
+            admissible: boolean;
+            /** Case */
+            case: string;
+            /** Condition */
+            condition: string;
+            /** Contributions */
+            contributions?: {
+                [key: string]: number;
+            };
+            /** Draw */
+            draw: number;
+            /** Error */
+            error?: string | null;
+            /** Index */
+            index: number;
+            /** Key */
+            key: string;
+            /** Observations */
+            observations?: {
+                [key: string]: components["schemas"]["SiteMovement"];
+            };
+            /** Outcomes */
+            outcomes?: {
+                [key: string]: number;
+            };
+            /** Pair */
+            pair: string;
+            /** Probabilities */
+            probabilities?: {
+                [key: string]: number;
+            };
+            /** Quantities */
+            quantities?: {
+                [key: string]: number;
+            };
+            /**
+             * Reward
+             * @description Present only when it was verified.
+             */
+            reward?: number | null;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+            /** Settings */
+            settings: {
+                [key: string]: components["schemas"]["ParameterSetting"];
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "failed" | "unscorable" | "waiting";
+            verdict?: components["schemas"]["ScoreVerdict"] | null;
+        };
+        /**
+         * TrialScores
+         * @description Where one trial's group scores came from.
+         */
+        TrialScores: {
+            /** Groups */
+            groups: components["schemas"]["GroupScore"][];
+            /** Score Space */
+            score_space: string;
+            /**
+             * Unavailable
+             * @description Why the raw scores cannot be shown, when they cannot.
+             */
+            unavailable?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1216,6 +3565,27 @@ export interface components {
             type: string;
         };
         /**
+         * VectorDirection
+         * @description An explicit vector stored as a numerical asset.
+         */
+        VectorDirection: {
+            /** Asset */
+            asset: string;
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "vector";
+            /**
+             * Normalize
+             * @default none
+             * @enum {string}
+             */
+            normalize: "none" | "unit";
+        };
+        /**
          * WireBundlePresentation
          * @description A visual-only pair of cable ties clamping graph edges together.
          *
@@ -1242,6 +3612,111 @@ export interface components {
             color?: ("slate" | "amber" | "cyan" | "teal" | "violet" | "coral" | "blue" | "rose") | null;
             /** Edge Id */
             edge_id: string;
+        };
+        /**
+         * WordScore
+         * @description One word in a group, with the raw score of its first token.
+         */
+        WordScore: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            /** Text */
+            text?: string | null;
+            /** Token Ids */
+            token_ids: number[];
+        };
+        /**
+         * WorkerDescription
+         * @description Identity, operations, models and limits of one worker.
+         */
+        WorkerDescription: {
+            /** Device */
+            device: string;
+            /** Isolation */
+            isolation: string;
+            /** Label */
+            label: string;
+            limits: components["schemas"]["WorkerLimits"];
+            /** Models */
+            models: components["schemas"]["ModelDescriptor"][];
+            /** Numerics */
+            numerics: {
+                [key: string]: string;
+            };
+            /** Operations */
+            operations: string[];
+            /**
+             * Protocol Version
+             * @default 1
+             * @constant
+             */
+            protocol_version: 1;
+            /** Runtime */
+            runtime: {
+                [key: string]: string;
+            };
+            /** Runtime Digest */
+            runtime_digest: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Worker Id */
+            worker_id: string;
+        };
+        /**
+         * WorkerEligibility
+         * @description Whether one configured worker can run the experiment, and why not.
+         */
+        WorkerEligibility: {
+            /** Device */
+            device: string;
+            /** Eligible */
+            eligible: boolean;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Reasons */
+            reasons?: string[];
+            /** Simulated */
+            simulated: boolean;
+        };
+        /**
+         * WorkerLimits
+         * @description Ceilings the worker applies to every request.
+         */
+        WorkerLimits: {
+            /** Max Bundle Bytes */
+            max_bundle_bytes: number;
+            /** Max Sessions */
+            max_sessions: number;
+            /** Max Trials Per Execute */
+            max_trials_per_execute: number;
+        };
+        /**
+         * WorkerListResponse
+         * @description Every configured worker.
+         */
+        WorkerListResponse: {
+            /** Workers */
+            workers: components["schemas"]["WorkerStatus"][];
+        };
+        /**
+         * WorkerStatus
+         * @description One configured worker and whether it answers.
+         */
+        WorkerStatus: {
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            /** Name */
+            name: string;
+            /** Reachable */
+            reachable: boolean;
+            worker?: components["schemas"]["WorkerDescription"] | null;
         };
         /**
          * WorkflowDraft
@@ -1290,7 +3765,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file";
+            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file" | "checkpoint" | "cases" | "site" | "direction" | "edit" | "outcome" | "measurement" | "criterion" | "objective" | "constraint" | "experiment";
         };
         /**
          * WorkflowListResponse
@@ -1319,7 +3794,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file";
+            type: "any" | "boolean" | "number" | "text" | "template" | "collection" | "endpoint" | "model" | "completion" | "dataset" | "glitchling" | "gaggle" | "corruption" | "file" | "checkpoint" | "cases" | "site" | "direction" | "edit" | "outcome" | "measurement" | "criterion" | "objective" | "constraint" | "experiment";
         };
         /**
          * WorkflowReference
@@ -1384,6 +3859,747 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogResponse"];
+                };
+            };
+        };
+    };
+    download_bundle_api_experiments_bundles__digest__archive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                digest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_experiments_compare_get: {
+        parameters: {
+            query: {
+                left: string;
+                right: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compile_graph_api_experiments_compile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentSource"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompiledExperimentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_api_experiments_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Evaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_api_experiments_evidence__digest__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                digest: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_archive_api_experiments_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResponse"];
+                };
+            };
+        };
+    };
+    inspect_api_experiments_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_experiments_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunListResponse"];
+                };
+            };
+        };
+    };
+    start_run_api_experiments_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartExperimentRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_experiments_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_run_api_experiments_runs__run_id__archive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_history_api_experiments_runs__run_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunHistoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_results_api_experiments_runs__run_id__results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_run_api_experiments_runs__run_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_run_api_experiments_runs__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_receipt_api_experiments_runs__run_id__trials__index__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialScores"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_session_api_experiments_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_experiments_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_api_experiments_sessions__session_id__replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_experiments_sessions__session_id__search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description One recorded step per line. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["StepRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_step_api_experiments_sessions__session_id__steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workers_api_experiments_workers_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_graph_file_api_graph_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphFileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

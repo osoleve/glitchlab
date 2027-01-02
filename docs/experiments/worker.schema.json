@@ -1,0 +1,2462 @@
+{
+  "$defs": {
+    "AcceptedReply": {
+      "additionalProperties": false,
+      "description": "First reply to ``execute``.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "trials": {
+          "title": "Trials",
+          "type": "integer"
+        },
+        "type": {
+          "const": "accepted",
+          "default": "accepted",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "trials"
+      ],
+      "title": "AcceptedReply",
+      "type": "object"
+    },
+    "ActivationPoint": {
+      "additionalProperties": false,
+      "description": "One named place inside a layer.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "ActivationPoint",
+      "type": "object"
+    },
+    "AppliedEdit": {
+      "additionalProperties": false,
+      "description": "What was actually changed at one site.\n\nAn edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the\nstate that arrived as both its before and its after.",
+      "properties": {
+        "after_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "After Sha256",
+          "type": "string"
+        },
+        "before_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Before Sha256",
+          "type": "string"
+        },
+        "displacement_norm": {
+          "title": "Displacement Norm",
+          "type": "number"
+        },
+        "layer_index": {
+          "title": "Layer Index",
+          "type": "integer"
+        },
+        "parameter": {
+          "title": "Parameter",
+          "type": "string"
+        },
+        "pass_number": {
+          "title": "Pass Number",
+          "type": "integer"
+        },
+        "point": {
+          "title": "Point",
+          "type": "string"
+        },
+        "position": {
+          "title": "Position",
+          "type": "integer"
+        },
+        "site": {
+          "title": "Site",
+          "type": "string"
+        },
+        "token_id": {
+          "title": "Token Id",
+          "type": "integer"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "parameter",
+        "site",
+        "layer_index",
+        "pass_number",
+        "point",
+        "position",
+        "token_id",
+        "value",
+        "displacement_norm",
+        "before_sha256",
+        "after_sha256"
+      ],
+      "title": "AppliedEdit",
+      "type": "object"
+    },
+    "AssetEntry": {
+      "additionalProperties": false,
+      "description": "A plain numerical array.",
+      "properties": {
+        "byte_order": {
+          "const": "little",
+          "default": "little",
+          "title": "Byte Order",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "dtype": {
+          "enum": [
+            "float32",
+            "float64"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256",
+        "dtype",
+        "shape"
+      ],
+      "title": "AssetEntry",
+      "type": "object"
+    },
+    "CancelRequest": {
+      "additionalProperties": false,
+      "description": "Stop a run after the trial in progress.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "cancel",
+          "default": "cancel",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "CancelRequest",
+      "type": "object"
+    },
+    "CancelledReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``cancel``: the request was heard. It is not proof that anything has stopped.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "last_committed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Committed"
+        },
+        "pending": {
+          "default": false,
+          "description": "Work was queued or running. It has ended once its ``executed`` reply arrives.",
+          "title": "Pending",
+          "type": "boolean"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "cancelled",
+          "default": "cancelled",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "CancelledReply",
+      "type": "object"
+    },
+    "CloseSessionRequest": {
+      "additionalProperties": false,
+      "description": "Release a session's resident state.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "close_session",
+          "default": "close_session",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "title": "CloseSessionRequest",
+      "type": "object"
+    },
+    "ConstraintResult": {
+      "additionalProperties": false,
+      "description": "One limit and whether the setting stayed inside it.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "number"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "string"
+        },
+        "satisfied": {
+          "title": "Satisfied",
+          "type": "boolean"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "quantity",
+        "value",
+        "maximum",
+        "satisfied"
+      ],
+      "title": "ConstraintResult",
+      "type": "object"
+    },
+    "DescribeRequest": {
+      "additionalProperties": false,
+      "description": "Ask who the worker is and what it can run.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "type": {
+          "const": "describe",
+          "default": "describe",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "DescribeRequest",
+      "type": "object"
+    },
+    "DescribedReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``describe``.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "type": {
+          "const": "described",
+          "default": "described",
+          "title": "Type",
+          "type": "string"
+        },
+        "worker": {
+          "$ref": "#/$defs/WorkerDescription"
+        }
+      },
+      "required": [
+        "worker"
+      ],
+      "title": "DescribedReply",
+      "type": "object"
+    },
+    "ErrorReply": {
+      "additionalProperties": false,
+      "description": "A refusal. ``code`` is stable; ``message`` is for people.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "type": {
+          "const": "error",
+          "default": "error",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorReply",
+      "type": "object"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "description": "A numerical array held by digest and fetched only on request.",
+      "properties": {
+        "bytes": {
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Shape",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "sha256",
+        "dtype",
+        "shape",
+        "bytes"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "ExecuteRequest": {
+      "additionalProperties": false,
+      "description": "Run a bounded group of trials.",
+      "properties": {
+        "attempt_id": {
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "experiment_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Experiment Digest",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "trial_keys": {
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Trial Keys",
+          "type": "array"
+        },
+        "type": {
+          "const": "execute",
+          "default": "execute",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "experiment_digest",
+        "trial_keys",
+        "attempt_id"
+      ],
+      "title": "ExecuteRequest",
+      "type": "object"
+    },
+    "ExecutedReply": {
+      "additionalProperties": false,
+      "description": "Last reply to ``execute``. Nothing more will be computed for this request.\n\n``committed`` can be lower than asked when a cancel took effect, or when the worker needs its\narrays collected before it can hold more.",
+      "properties": {
+        "cancelled": {
+          "default": false,
+          "description": "A cancel has finished taking effect on this request.",
+          "title": "Cancelled",
+          "type": "boolean"
+        },
+        "committed": {
+          "title": "Committed",
+          "type": "integer"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "executed",
+          "default": "executed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "committed"
+      ],
+      "title": "ExecutedReply",
+      "type": "object"
+    },
+    "FetchRequest": {
+      "additionalProperties": false,
+      "description": "Read one evidence array.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "type": {
+          "const": "fetch",
+          "default": "fetch",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256"
+      ],
+      "title": "FetchRequest",
+      "type": "object"
+    },
+    "FetchedReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``fetch``.",
+      "properties": {
+        "data_base64": {
+          "title": "Data Base64",
+          "type": "string"
+        },
+        "dtype": {
+          "title": "Dtype",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Shape",
+          "type": "array"
+        },
+        "type": {
+          "const": "fetched",
+          "default": "fetched",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "dtype",
+        "shape",
+        "data_base64"
+      ],
+      "title": "FetchedReply",
+      "type": "object"
+    },
+    "FileEntry": {
+      "additionalProperties": false,
+      "description": "One file's exact size and contents.",
+      "properties": {
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "FileEntry",
+      "type": "object"
+    },
+    "Manifest": {
+      "additionalProperties": false,
+      "description": "The bundle's table of contents and identity.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": true,
+          "description": "Names for people. Excluded from both digests.",
+          "title": "Annotations",
+          "type": "object"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/AssetEntry"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "experiment_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Experiment Digest",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileEntry"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "format": {
+          "const": "activation-experiment",
+          "default": "activation-experiment",
+          "title": "Format",
+          "type": "string"
+        },
+        "format_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Format Version",
+          "type": "integer"
+        },
+        "question_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Question Digest",
+          "type": "string"
+        },
+        "required_operations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Operations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "experiment_digest",
+        "question_digest",
+        "required_operations",
+        "files"
+      ],
+      "title": "Manifest",
+      "type": "object"
+    },
+    "Measurements": {
+      "additionalProperties": false,
+      "description": "Raw measured values. Objectives are always recomputable from these alone.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/ScoreSet"
+        },
+        "before": {
+          "$ref": "#/$defs/ScoreSet"
+        },
+        "observations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/SiteMovement"
+          },
+          "title": "Observations",
+          "type": "object"
+        },
+        "quantities": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "enum": [
+              "edit_cost",
+              "edit_norm",
+              "total_drift",
+              "unrelated_drift",
+              "outside_probability"
+            ]
+          },
+          "title": "Quantities",
+          "type": "object"
+        },
+        "score_space": {
+          "enum": [
+            "logit",
+            "log_probability"
+          ],
+          "title": "Score Space",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScoreSet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "top_tokens": {
+          "items": {
+            "$ref": "#/$defs/TokenMovement"
+          },
+          "title": "Top Tokens",
+          "type": "array"
+        }
+      },
+      "required": [
+        "score_space",
+        "before",
+        "after",
+        "quantities"
+      ],
+      "title": "Measurements",
+      "type": "object"
+    },
+    "ModelDescriptor": {
+      "additionalProperties": false,
+      "description": "A worker's account of one installed model.",
+      "properties": {
+        "activation_dtype": {
+          "title": "Activation Dtype",
+          "type": "string"
+        },
+        "checkpoint_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Checkpoint Digest",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "layers": {
+          "title": "Layers",
+          "type": "integer"
+        },
+        "max_tokens": {
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "passes": {
+          "title": "Passes",
+          "type": "integer"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/ActivationPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "repeated_layers": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Repeated Layers",
+          "type": "array"
+        },
+        "score_dtype": {
+          "title": "Score Dtype",
+          "type": "string"
+        },
+        "simulated": {
+          "title": "Simulated",
+          "type": "boolean"
+        },
+        "sites": {
+          "items": {
+            "$ref": "#/$defs/SiteSupport"
+          },
+          "title": "Sites",
+          "type": "array"
+        },
+        "tokenizer_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tokenizer Digest",
+          "type": "string"
+        },
+        "vocabulary": {
+          "default": "full",
+          "enum": [
+            "full",
+            "partial"
+          ],
+          "title": "Vocabulary",
+          "type": "string"
+        },
+        "vocabulary_size": {
+          "title": "Vocabulary Size",
+          "type": "integer"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref",
+        "label",
+        "simulated",
+        "checkpoint_digest",
+        "tokenizer_digest",
+        "width",
+        "layers",
+        "passes",
+        "vocabulary_size",
+        "max_tokens",
+        "activation_dtype",
+        "score_dtype",
+        "points",
+        "sites"
+      ],
+      "title": "ModelDescriptor",
+      "type": "object"
+    },
+    "ObservationReply": {
+      "additionalProperties": false,
+      "description": "Everything a controller may see after one action.",
+      "properties": {
+        "case": {
+          "title": "Case",
+          "type": "string"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/AppliedEdit"
+          },
+          "title": "Edits",
+          "type": "array"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EvidenceReference"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Arrays the digest covers. Absent only in steps recorded before it was added.",
+          "title": "Evidence"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity_version": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Identity Version"
+        },
+        "measurements": {
+          "$ref": "#/$defs/Measurements"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "result_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Result Sha256",
+          "type": "string"
+        },
+        "score": {
+          "$ref": "#/$defs/ScoreCard"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "simulated": {
+          "title": "Simulated",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "observation",
+          "default": "observation",
+          "title": "Type",
+          "type": "string"
+        },
+        "update": {
+          "title": "Update",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "update",
+        "case",
+        "simulated",
+        "edits",
+        "measurements",
+        "score",
+        "result_sha256",
+        "duration_ms"
+      ],
+      "title": "ObservationReply",
+      "type": "object"
+    },
+    "OpenSessionRequest": {
+      "additionalProperties": false,
+      "description": "Keep one experiment resident for interactive or learned control.",
+      "properties": {
+        "experiment_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Experiment Digest",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "mode": {
+          "default": "play",
+          "enum": [
+            "play",
+            "evaluate"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "open_session",
+          "default": "open_session",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "experiment_digest"
+      ],
+      "title": "OpenSessionRequest",
+      "type": "object"
+    },
+    "ParameterSetting": {
+      "additionalProperties": false,
+      "description": "One control's value and the sites it touches in this trial.",
+      "properties": {
+        "sites": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sites",
+          "type": "array"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "sites"
+      ],
+      "title": "ParameterSetting",
+      "type": "object"
+    },
+    "PrepareRequest": {
+      "additionalProperties": false,
+      "description": "Verify a bundle against this worker, reporting any files still missing.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "manifest": {
+          "$ref": "#/$defs/Manifest"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "type": {
+          "const": "prepare",
+          "default": "prepare",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "title": "PrepareRequest",
+      "type": "object"
+    },
+    "PreparedReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``prepare``: either missing digests or a verified plan.",
+      "properties": {
+        "effective": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Effective",
+          "type": "object"
+        },
+        "experiment_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Experiment Digest"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "missing": {
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "ready": {
+          "title": "Ready",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "prepared",
+          "default": "prepared",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ready"
+      ],
+      "title": "PreparedReply",
+      "type": "object"
+    },
+    "Receipt": {
+      "additionalProperties": false,
+      "description": "The committed outcome of one attempt at one trial.",
+      "properties": {
+        "attempt_id": {
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "duration_ms": {
+          "default": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/AppliedEdit"
+          },
+          "title": "Edits",
+          "type": "array"
+        },
+        "environment": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Environment",
+          "type": "object"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceReference"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "experiment_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Experiment Digest",
+          "type": "string"
+        },
+        "format_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Format Version",
+          "type": "integer"
+        },
+        "identity_version": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.",
+          "title": "Identity Version"
+        },
+        "measurement_key": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Measurement Key",
+          "type": "string"
+        },
+        "measurements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Measurements"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "result_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Result Sha256",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScoreCard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "simulated": {
+          "title": "Simulated",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "failed",
+            "unscorable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "trial": {
+          "$ref": "#/$defs/Trial"
+        },
+        "trial_key": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Trial Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "experiment_digest",
+        "trial_key",
+        "measurement_key",
+        "attempt_id",
+        "trial",
+        "status",
+        "simulated",
+        "result_sha256"
+      ],
+      "title": "Receipt",
+      "type": "object"
+    },
+    "RelationScore": {
+      "additionalProperties": false,
+      "description": "One comparison edge with its actual and wanted gap.",
+      "properties": {
+        "a": {
+          "title": "A",
+          "type": "string"
+        },
+        "b": {
+          "title": "B",
+          "type": "string"
+        },
+        "gap_after": {
+          "title": "Gap After",
+          "type": "number"
+        },
+        "gap_before": {
+          "title": "Gap Before",
+          "type": "number"
+        },
+        "gap_target": {
+          "title": "Gap Target",
+          "type": "number"
+        },
+        "goal": {
+          "title": "Goal",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "goal",
+        "weight",
+        "gap_before",
+        "gap_after",
+        "gap_target"
+      ],
+      "title": "RelationScore",
+      "type": "object"
+    },
+    "ScoreCard": {
+      "additionalProperties": false,
+      "description": "Reward with every component that produced it.",
+      "properties": {
+        "admissible": {
+          "title": "Admissible",
+          "type": "boolean"
+        },
+        "components": {
+          "items": {
+            "$ref": "#/$defs/ScoreComponent"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/ConstraintResult"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "reward": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reward"
+        }
+      },
+      "required": [
+        "reward",
+        "components",
+        "constraints",
+        "admissible"
+      ],
+      "title": "ScoreCard",
+      "type": "object"
+    },
+    "ScoreComponent": {
+      "additionalProperties": false,
+      "description": "One inspectable contribution to reward.",
+      "properties": {
+        "contribution": {
+          "title": "Contribution",
+          "type": "number"
+        },
+        "distance_after": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distance After"
+        },
+        "distance_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distance Before"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "distance",
+            "penalty"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/RelationScore"
+          },
+          "title": "Relations",
+          "type": "array"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "weight",
+        "value",
+        "contribution"
+      ],
+      "title": "ScoreComponent",
+      "type": "object"
+    },
+    "ScoreSet": {
+      "additionalProperties": false,
+      "description": "Raw group scores from one forward computation.",
+      "properties": {
+        "distribution_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Distribution Sha256",
+          "type": "string"
+        },
+        "outcomes": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Outcomes",
+          "type": "object"
+        },
+        "outside_probability": {
+          "title": "Outside Probability",
+          "type": "number"
+        },
+        "probabilities": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Probabilities",
+          "type": "object"
+        }
+      },
+      "required": [
+        "outcomes",
+        "probabilities",
+        "outside_probability",
+        "distribution_sha256"
+      ],
+      "title": "ScoreSet",
+      "type": "object"
+    },
+    "SessionReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``open_session`` and ``close_session``.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "open": {
+          "title": "Open",
+          "type": "boolean"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "session",
+          "default": "session",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "open"
+      ],
+      "title": "SessionReply",
+      "type": "object"
+    },
+    "SiteMovement": {
+      "additionalProperties": false,
+      "description": "How far an observed site moved from its untouched state.",
+      "properties": {
+        "displacement_norm": {
+          "title": "Displacement Norm",
+          "type": "number"
+        },
+        "norm_after": {
+          "title": "Norm After",
+          "type": "number"
+        },
+        "norm_before": {
+          "title": "Norm Before",
+          "type": "number"
+        },
+        "projection_after": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Projection After"
+        },
+        "projection_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Projection Before"
+        }
+      },
+      "required": [
+        "norm_before",
+        "norm_after",
+        "displacement_norm"
+      ],
+      "title": "SiteMovement",
+      "type": "object"
+    },
+    "SiteSupport": {
+      "additionalProperties": false,
+      "description": "Which passes and points of one layer can be read and edited.",
+      "properties": {
+        "layer_index": {
+          "minimum": 0,
+          "title": "Layer Index",
+          "type": "integer"
+        },
+        "passes": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Passes",
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Points",
+          "type": "array"
+        },
+        "positions": {
+          "default": "any",
+          "enum": [
+            "any",
+            "last_input_token"
+          ],
+          "title": "Positions",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer_index",
+        "passes",
+        "points"
+      ],
+      "title": "SiteSupport",
+      "type": "object"
+    },
+    "StageRequest": {
+      "additionalProperties": false,
+      "description": "Transfer one missing payload file, addressed by its digest.",
+      "properties": {
+        "data_base64": {
+          "title": "Data Base64",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "type": {
+          "const": "stage",
+          "default": "stage",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "data_base64"
+      ],
+      "title": "StageRequest",
+      "type": "object"
+    },
+    "StagedReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``stage``.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "type": {
+          "const": "staged",
+          "default": "staged",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256"
+      ],
+      "title": "StagedReply",
+      "type": "object"
+    },
+    "StatusReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``status``, which answers even while a trial is computing.",
+      "properties": {
+        "committed": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Trial key to result digest.",
+          "title": "Committed",
+          "type": "object"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "known": {
+          "title": "Known",
+          "type": "boolean"
+        },
+        "last_sequence": {
+          "title": "Last Sequence",
+          "type": "integer"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "receipts": {
+          "description": "Committed after the acknowledged sequence.",
+          "items": {
+            "$ref": "#/$defs/Receipt"
+          },
+          "title": "Receipts",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "state": {
+          "default": "unknown",
+          "description": "Cancelling lasts from the acknowledgement until the last request has ended.",
+          "enum": [
+            "unknown",
+            "idle",
+            "queued",
+            "running",
+            "cancelling"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "type": {
+          "const": "status",
+          "default": "status",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "known",
+        "last_sequence",
+        "committed",
+        "receipts"
+      ],
+      "title": "StatusReply",
+      "type": "object"
+    },
+    "StatusRequest": {
+      "additionalProperties": false,
+      "description": "Reconcile after a disconnect.",
+      "properties": {
+        "after_sequence": {
+          "default": 0,
+          "minimum": 0,
+          "title": "After Sequence",
+          "type": "integer"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "status",
+          "default": "status",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "StatusRequest",
+      "type": "object"
+    },
+    "StepRequest": {
+      "additionalProperties": false,
+      "description": "Apply one numbered action to one case, starting from the original state.",
+      "properties": {
+        "case": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Case",
+          "type": "string"
+        },
+        "condition": {
+          "default": "edit",
+          "enum": [
+            "edit",
+            "random_direction"
+          ],
+          "title": "Condition",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "seed": {
+          "default": 0,
+          "exclusiveMaximum": 9007199254740992,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "session_id": {
+          "title": "Session Id",
+          "type": "string"
+        },
+        "settings": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "$ref": "#/$defs/ParameterSetting"
+            }
+          },
+          "title": "Settings",
+          "type": "object"
+        },
+        "type": {
+          "const": "step",
+          "default": "step",
+          "title": "Type",
+          "type": "string"
+        },
+        "update": {
+          "minimum": 1,
+          "title": "Update",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "update",
+        "case"
+      ],
+      "title": "StepRequest",
+      "type": "object"
+    },
+    "TokenMovement": {
+      "additionalProperties": false,
+      "description": "One next token before and after the edit.",
+      "properties": {
+        "probability_after": {
+          "title": "Probability After",
+          "type": "number"
+        },
+        "probability_before": {
+          "title": "Probability Before",
+          "type": "number"
+        },
+        "score_after": {
+          "title": "Score After",
+          "type": "number"
+        },
+        "score_before": {
+          "title": "Score Before",
+          "type": "number"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "token_id": {
+          "title": "Token Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "token_id",
+        "text",
+        "score_before",
+        "score_after",
+        "probability_before",
+        "probability_after"
+      ],
+      "title": "TokenMovement",
+      "type": "object"
+    },
+    "TokenPiece": {
+      "additionalProperties": false,
+      "description": "One token and the characters it covers.",
+      "properties": {
+        "end": {
+          "title": "End",
+          "type": "integer"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "start",
+        "end"
+      ],
+      "title": "TokenPiece",
+      "type": "object"
+    },
+    "TokenizeRequest": {
+      "additionalProperties": false,
+      "description": "Turn text into the exact pieces this model sees. No template is applied.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "texts": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10000,
+          "title": "Texts",
+          "type": "array"
+        },
+        "type": {
+          "const": "tokenize",
+          "default": "tokenize",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "texts"
+      ],
+      "title": "TokenizeRequest",
+      "type": "object"
+    },
+    "TokenizedReply": {
+      "additionalProperties": false,
+      "description": "Reply to ``tokenize``.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "pieces": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/TokenPiece"
+            },
+            "type": "array"
+          },
+          "title": "Pieces",
+          "type": "array"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "type": {
+          "const": "tokenized",
+          "default": "tokenized",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pieces"
+      ],
+      "title": "TokenizedReply",
+      "type": "object"
+    },
+    "Trial": {
+      "additionalProperties": false,
+      "description": "One logical trial. Its key is derived from the experiment digest and this record.",
+      "properties": {
+        "case": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Case",
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "untouched",
+            "self_patch",
+            "edit",
+            "random_direction"
+          ],
+          "title": "Condition",
+          "type": "string"
+        },
+        "draw": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Draw",
+          "type": "integer"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "pair": {
+          "default": "",
+          "title": "Pair",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "exclusiveMaximum": 9007199254740992,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "settings": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "$ref": "#/$defs/ParameterSetting"
+            }
+          },
+          "title": "Settings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "index",
+        "case",
+        "condition"
+      ],
+      "title": "Trial",
+      "type": "object"
+    },
+    "TrialCommittedReply": {
+      "additionalProperties": false,
+      "description": "One durable result, or an explicit failure, for one trial.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "receipt": {
+          "$ref": "#/$defs/Receipt"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "type": {
+          "const": "trial_committed",
+          "default": "trial_committed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sequence",
+        "receipt"
+      ],
+      "title": "TrialCommittedReply",
+      "type": "object"
+    },
+    "TrialStartedReply": {
+      "additionalProperties": false,
+      "description": "Progress event.",
+      "properties": {
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "trial_key": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Trial Key",
+          "type": "string"
+        },
+        "type": {
+          "const": "trial_started",
+          "default": "trial_started",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "sequence",
+        "trial_key"
+      ],
+      "title": "TrialStartedReply",
+      "type": "object"
+    },
+    "WorkerDescription": {
+      "additionalProperties": false,
+      "description": "Identity, operations, models and limits of one worker.",
+      "properties": {
+        "device": {
+          "title": "Device",
+          "type": "string"
+        },
+        "isolation": {
+          "title": "Isolation",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "#/$defs/WorkerLimits"
+        },
+        "models": {
+          "items": {
+            "$ref": "#/$defs/ModelDescriptor"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "numerics": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Numerics",
+          "type": "object"
+        },
+        "operations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Operations",
+          "type": "array"
+        },
+        "protocol_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Protocol Version",
+          "type": "integer"
+        },
+        "runtime": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Runtime",
+          "type": "object"
+        },
+        "runtime_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Runtime Digest",
+          "type": "string"
+        },
+        "simulated": {
+          "title": "Simulated",
+          "type": "boolean"
+        },
+        "worker_id": {
+          "title": "Worker Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "worker_id",
+        "label",
+        "simulated",
+        "device",
+        "runtime",
+        "runtime_digest",
+        "numerics",
+        "isolation",
+        "operations",
+        "models",
+        "limits"
+      ],
+      "title": "WorkerDescription",
+      "type": "object"
+    },
+    "WorkerLimits": {
+      "additionalProperties": false,
+      "description": "Ceilings the worker applies to every request.",
+      "properties": {
+        "max_bundle_bytes": {
+          "title": "Max Bundle Bytes",
+          "type": "integer"
+        },
+        "max_sessions": {
+          "title": "Max Sessions",
+          "type": "integer"
+        },
+        "max_trials_per_execute": {
+          "title": "Max Trials Per Execute",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_trials_per_execute",
+        "max_bundle_bytes",
+        "max_sessions"
+      ],
+      "title": "WorkerLimits",
+      "type": "object"
+    },
+    "reply": {
+      "discriminator": {
+        "mapping": {
+          "accepted": "#/$defs/AcceptedReply",
+          "cancelled": "#/$defs/CancelledReply",
+          "described": "#/$defs/DescribedReply",
+          "error": "#/$defs/ErrorReply",
+          "executed": "#/$defs/ExecutedReply",
+          "fetched": "#/$defs/FetchedReply",
+          "observation": "#/$defs/ObservationReply",
+          "prepared": "#/$defs/PreparedReply",
+          "session": "#/$defs/SessionReply",
+          "staged": "#/$defs/StagedReply",
+          "status": "#/$defs/StatusReply",
+          "tokenized": "#/$defs/TokenizedReply",
+          "trial_committed": "#/$defs/TrialCommittedReply",
+          "trial_started": "#/$defs/TrialStartedReply"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DescribedReply"
+        },
+        {
+          "$ref": "#/$defs/TokenizedReply"
+        },
+        {
+          "$ref": "#/$defs/StagedReply"
+        },
+        {
+          "$ref": "#/$defs/PreparedReply"
+        },
+        {
+          "$ref": "#/$defs/AcceptedReply"
+        },
+        {
+          "$ref": "#/$defs/TrialStartedReply"
+        },
+        {
+          "$ref": "#/$defs/TrialCommittedReply"
+        },
+        {
+          "$ref": "#/$defs/ExecutedReply"
+        },
+        {
+          "$ref": "#/$defs/StatusReply"
+        },
+        {
+          "$ref": "#/$defs/CancelledReply"
+        },
+        {
+          "$ref": "#/$defs/FetchedReply"
+        },
+        {
+          "$ref": "#/$defs/SessionReply"
+        },
+        {
+          "$ref": "#/$defs/ObservationReply"
+        },
+        {
+          "$ref": "#/$defs/ErrorReply"
+        }
+      ]
+    },
+    "request": {
+      "discriminator": {
+        "mapping": {
+          "cancel": "#/$defs/CancelRequest",
+          "close_session": "#/$defs/CloseSessionRequest",
+          "describe": "#/$defs/DescribeRequest",
+          "execute": "#/$defs/ExecuteRequest",
+          "fetch": "#/$defs/FetchRequest",
+          "open_session": "#/$defs/OpenSessionRequest",
+          "prepare": "#/$defs/PrepareRequest",
+          "stage": "#/$defs/StageRequest",
+          "status": "#/$defs/StatusRequest",
+          "step": "#/$defs/StepRequest",
+          "tokenize": "#/$defs/TokenizeRequest"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DescribeRequest"
+        },
+        {
+          "$ref": "#/$defs/TokenizeRequest"
+        },
+        {
+          "$ref": "#/$defs/StageRequest"
+        },
+        {
+          "$ref": "#/$defs/PrepareRequest"
+        },
+        {
+          "$ref": "#/$defs/ExecuteRequest"
+        },
+        {
+          "$ref": "#/$defs/StatusRequest"
+        },
+        {
+          "$ref": "#/$defs/CancelRequest"
+        },
+        {
+          "$ref": "#/$defs/FetchRequest"
+        },
+        {
+          "$ref": "#/$defs/OpenSessionRequest"
+        },
+        {
+          "$ref": "#/$defs/StepRequest"
+        },
+        {
+          "$ref": "#/$defs/CloseSessionRequest"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "reply": {
+      "$ref": "#/$defs/reply"
+    },
+    "request": {
+      "$ref": "#/$defs/request"
+    }
+  },
+  "title": "Activation experiment worker protocol, version 1",
+  "type": "object"
+}

@@ -14,11 +14,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
 
 from . import __version__
 from .catalog import get_catalog
 from .config import setting
 from .engine import GraphEngine
+from .experiments.api import router as experiments_router
+from .experiments.inventory import get_inventory
 from .glitchlings_adapter import discover_glitchlings, plugin_status
 from .graphs import GraphConflictError, GraphStore, GraphTemplateStore
 from .models import (
@@ -29,7 +32,10 @@ from .models import (
     GraphDocumentListResponse,
     GraphDocumentResponse,
     GraphDocumentUpdate,
+    GraphFileRequest,
+    GraphFileResponse,
     GraphRunFailure,
+    GraphSpec,
     GraphTemplateListResponse,
     HealthResponse,
     LoadGraphDocumentResponse,
@@ -57,6 +63,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(experiments_router)
 
 
 class NDJSONOpenAPIResponse(JSONResponse):
@@ -96,7 +105,7 @@ def catalog() -> dict[str, Any]:
     workflows = engine.workflow_store.list_latest()
     return {
         "nodes": [
-            *get_catalog(options),
+            *get_catalog(options, _experiment_options()),
             *(
                 definition
                 for workflow in workflows
@@ -105,6 +114,25 @@ def catalog() -> dict[str, Any]:
         ],
         "glitchlings": discovered,
         "plugin": status,
+    }
+
+
+def _experiment_options() -> dict[tuple[str, str], list[dict[str, Any]]]:
+    """List the models and activation points that configured workers offer now."""
+
+    models = get_inventory().models()
+    points = {point.id: point.label for model in models for point in model.points}
+    return {
+        ("checkpoint", "model"): [
+            {
+                "label": f"{model.label}{' (simulated)' if model.simulated else ''}",
+                "value": model.ref,
+            }
+            for model in models
+        ],
+        ("activation_site", "point"): [
+            {"label": label, "value": point} for point, label in points.items()
+        ],
     }
 
 
@@ -188,6 +216,28 @@ def delete_graph(graph_id: str) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=404, detail={"message": str(exc)}) from exc
     return {"deleted": deleted}
+
+
+@app.post("/api/graph-files", response_model=GraphFileResponse)
+def read_graph_file(request: GraphFileRequest) -> dict[str, Any]:
+    """Check a graph file and return it ready to edit. Nothing is saved."""
+
+    # A saved document wraps its graph. A downloaded graph and an example are the graph itself.
+    content = request.content
+    inner = content.get("graph")
+    try:
+        graph = GraphSpec.model_validate(inner if isinstance(inner, dict) else content)
+        definitions = GraphStore(GraphEngine().workspace).definitions(graph)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = " › ".join(str(part) for part in first["loc"])
+        raise HTTPException(
+            status_code=422,
+            detail={"message": f"This is not a graph file. {where}: {first['msg']}."},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    return {"graph": graph.model_dump(mode="json"), "definitions": definitions}
 
 
 @app.get("/api/graph-templates", response_model=GraphTemplateListResponse)

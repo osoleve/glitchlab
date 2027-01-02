@@ -7,6 +7,8 @@ const webRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(webRoot, "..");
 const backendPort = 8798;
 const frontendPort = 5178;
+// A second server with its own empty workspace, for checking what survives a move to a new machine.
+const freshPort = 8799;
 const backendUrl = `http://127.0.0.1:${backendPort}`;
 
 export default defineConfig({
@@ -39,8 +41,23 @@ export default defineConfig({
       env: {
         ...process.env,
         GLITCHLAB_WORKSPACE: join(tmpdir(), `glitchlab-playwright-${process.pid}`),
+        // Slow the simulated worker a little, so a test can stop it partway through.
+        GLITCHLAB_TOY_LATENCY_MS: "4",
+        // A worker that overstates one reward, to see that the screens and the search notice.
+        GLITCHLAB_EXPERIMENT_WORKERS: "overpaid=uv run python tests/workers/overpaid.py",
       },
       url: `${backendUrl}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `uv run uvicorn glitchlab.server:app --host 127.0.0.1 --port ${freshPort}`,
+      cwd: repositoryRoot,
+      env: {
+        ...process.env,
+        GLITCHLAB_WORKSPACE: join(tmpdir(), `glitchlab-playwright-${process.pid}-fresh`),
+      },
+      url: `http://127.0.0.1:${freshPort}/api/health`,
       reuseExistingServer: false,
       timeout: 120_000,
     },

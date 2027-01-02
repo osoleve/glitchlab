@@ -90,6 +90,7 @@ export interface GraphDocumentState {
   applyEdgeChanges: (changes: EdgeChange<WorkflowEdge>[]) => void;
   connect: (connection: Connection | WorkflowEdge) => void;
   updateNodeField: (nodeId: string, field: string, value: unknown) => void;
+  updateNodeFields: (nodeId: string, changes: Record<string, unknown>) => void;
   updateNodeState: (nodeId: string, state: LoomState) => void;
   updateControlPort: (nodeId: string, fieldName: string, mode?: ControlPortMode) => void;
   removeNodes: (nodeIds: string[]) => void;
@@ -231,7 +232,7 @@ function graphHistoryEqual(left: GraphHistoryState, right: GraphHistoryState): b
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-const graphDocumentState: StateCreator<GraphDocumentState> = (set) => ({
+const graphDocumentState: StateCreator<GraphDocumentState> = (set, get) => ({
   nodes: [],
   edges: [],
   frames: [],
@@ -517,7 +518,8 @@ const graphDocumentState: StateCreator<GraphDocumentState> = (set) => ({
       isDirty: true,
       nodes: resetRunStatuses(state.nodes),
     })),
-  updateNodeField: (nodeId, field, value) =>
+  updateNodeField: (nodeId, field, value) => get().updateNodeFields(nodeId, { [field]: value }),
+  updateNodeFields: (nodeId, changes) =>
     set((state) => {
       const nodes = state.nodes.map((node) =>
         node.id === nodeId
@@ -525,7 +527,7 @@ const graphDocumentState: StateCreator<GraphDocumentState> = (set) => ({
               ...node,
               data: {
                 ...node.data,
-                config: { ...node.data.config, [field]: value },
+                config: { ...node.data.config, ...changes },
               },
             }
           : node,

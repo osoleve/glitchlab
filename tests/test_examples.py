@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from glitchlab.engine import GraphEngine
+from glitchlab.experiments.inspection import inspect_graph
 from glitchlab.models import GraphSpec
 
 EXAMPLES = sorted((Path(__file__).resolve().parents[1] / "examples").glob("*.json"))
@@ -23,7 +24,14 @@ def test_checked_in_example_passes_typed_graph_preflight(path: Path, tmp_path: P
 
 @pytest.mark.parametrize(
     "name",
-    ["phased-math-worksheet", "prompt-corruption-ab", "two-model-synthesis"],
+    [
+        "phased-math-worksheet",
+        "prompt-corruption-ab",
+        "two-model-synthesis",
+        "lexical-ambiguity-patching",
+        "steering-a-word-meaning",
+        "two-edits-one-word",
+    ],
 )
 def test_new_public_starters_include_canvas_guidance(name: str) -> None:
     path = Path(__file__).resolve().parents[1] / "examples" / f"{name}.json"
@@ -83,3 +91,27 @@ async def test_new_public_starters_run_with_plain_completion_text(
         assert all(f"question {index}" in prompt.lower() for index, prompt in enumerate(prompts, 1))
     if name == "prompt-corruption-ab":
         assert {node.kind for node in graph.nodes} >= {"glitchling", "corrupt"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("name", "trials"),
+    [
+        ("lexical-ambiguity-patching", 11),
+        ("steering-a-word-meaning", 327),
+        ("two-edits-one-word", 17),
+    ],
+)
+async def test_example_experiments_are_ready_to_run(
+    name: str, trials: int, tmp_path: Path
+) -> None:
+    path = Path(__file__).resolve().parents[1] / "examples" / f"{name}.json"
+    graph = GraphSpec.model_validate_json(path.read_text(encoding="utf-8"))
+
+    response, _ = await inspect_graph(graph, GraphEngine(workspace=tmp_path))
+
+    assert {item.status for item in response.nodes.values()} == {"ready"}
+    report = response.experiments["experiment"]
+    assert report.ok
+    assert report.trial_count == trials
+    assert not [item for item in report.issues if item.severity != "info"]

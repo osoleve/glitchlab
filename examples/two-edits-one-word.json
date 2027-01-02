@@ -1,0 +1,448 @@
+{
+  "name": "Two edits, one word",
+  "nodes": [
+    {
+      "id": "model",
+      "kind": "checkpoint",
+      "title": "Toy model",
+      "config": {
+        "model": "toy-recurrent-1"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "target",
+      "kind": "text_input",
+      "title": "Money sentence",
+      "config": {
+        "text": "Ada robbed the bank and found the"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 215
+      }
+    },
+    {
+      "id": "source",
+      "kind": "text_input",
+      "title": "River sentence",
+      "config": {
+        "text": "Ada fished the bank and saw the"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 420
+      }
+    },
+    {
+      "id": "cases",
+      "kind": "freeze_cases",
+      "title": "Bank sentences",
+      "config": {
+        "split": "search",
+        "family": "bank"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 300,
+        "y": 0
+      }
+    },
+    {
+      "id": "river",
+      "kind": "outcome_group",
+      "title": "River",
+      "config": {
+        "words": "shore\nstream\nmud\nreeds\ncurrent",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 310,
+        "y": 255
+      }
+    },
+    {
+      "id": "money",
+      "kind": "outcome_group",
+      "title": "Money",
+      "config": {
+        "words": "cash\nloan\nvault\ncoins\nteller",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 310,
+        "y": 485
+      }
+    },
+    {
+      "id": "food",
+      "kind": "outcome_group",
+      "title": "Food",
+      "config": {
+        "words": "bread\nsoup\nlemon\nbutter",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 310,
+        "y": 715
+      }
+    },
+    {
+      "id": "bank-site",
+      "kind": "activation_site",
+      "title": "At “bank”",
+      "config": {
+        "token": "match",
+        "match": "bank",
+        "occurrence": "last",
+        "visits": "L2P1",
+        "point": "residual_after_layer"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 0
+      }
+    },
+    {
+      "id": "read-site",
+      "kind": "activation_site",
+      "title": "At the final “the”",
+      "config": {
+        "token": "last",
+        "visits": "L4P3",
+        "point": "mix_output"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 330
+      }
+    },
+    {
+      "id": "watch-site",
+      "kind": "activation_site",
+      "title": "Last layer",
+      "config": {
+        "token": "last",
+        "visits": "L5P1",
+        "point": "residual_after_layer"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 660
+      }
+    },
+    {
+      "id": "alpha",
+      "kind": "edit_activation",
+      "title": "Change the meaning",
+      "config": {
+        "operation": "interpolate",
+        "values": "0:1:0.25",
+        "minimum": 0,
+        "maximum": 1,
+        "site_mode": "each"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 0
+      }
+    },
+    {
+      "id": "beta",
+      "kind": "edit_activation",
+      "title": "Turn down the later read",
+      "config": {
+        "operation": "attenuate",
+        "values": "0, 0.5, 1",
+        "minimum": 0,
+        "maximum": 1,
+        "site_mode": "each"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 300
+      }
+    },
+    {
+      "id": "watch",
+      "kind": "observe_activation",
+      "title": "Watch the last layer",
+      "config": {},
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 600
+      }
+    },
+    {
+      "id": "gap",
+      "kind": "compare_outcomes",
+      "title": "River or money?",
+      "config": {
+        "goal": "match_source",
+        "amount": 0,
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 735
+      }
+    },
+    {
+      "id": "price",
+      "kind": "penalty",
+      "title": "Leave other words alone",
+      "config": {
+        "quantity": "unrelated_drift",
+        "weight": 0.1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 990,
+        "y": 955
+      }
+    },
+    {
+      "id": "objective",
+      "kind": "objective",
+      "title": "Toward the river reading",
+      "config": {
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1295,
+        "y": 760
+      }
+    },
+    {
+      "id": "experiment",
+      "kind": "experiment",
+      "title": "Can a later read cancel a changed meaning?",
+      "config": {
+        "question": "If a later layer reads less, does an earlier change in what “bank” means still get through?",
+        "strategy": "grid",
+        "self_patch": true,
+        "random_draws": 0,
+        "seed": 151,
+        "retention": "distributions"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1295,
+        "y": 0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "model-checkpoint-cases-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "cases",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-river-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "river",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-money-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "money",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-food-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "food",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "target-text-cases-target",
+      "source": "target",
+      "source_port": "text",
+      "target": "cases",
+      "target_port": "target"
+    },
+    {
+      "id": "source-text-cases-source",
+      "source": "source",
+      "source_port": "text",
+      "target": "cases",
+      "target_port": "source"
+    },
+    {
+      "id": "cases-cases-bank-site-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "bank-site",
+      "target_port": "cases"
+    },
+    {
+      "id": "cases-cases-read-site-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "read-site",
+      "target_port": "cases"
+    },
+    {
+      "id": "cases-cases-watch-site-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "watch-site",
+      "target_port": "cases"
+    },
+    {
+      "id": "bank-site-site-alpha-site",
+      "source": "bank-site",
+      "source_port": "site",
+      "target": "alpha",
+      "target_port": "site"
+    },
+    {
+      "id": "read-site-site-beta-site",
+      "source": "read-site",
+      "source_port": "site",
+      "target": "beta",
+      "target_port": "site"
+    },
+    {
+      "id": "watch-site-site-watch-site",
+      "source": "watch-site",
+      "source_port": "site",
+      "target": "watch",
+      "target_port": "site"
+    },
+    {
+      "id": "river-outcome-gap-a",
+      "source": "river",
+      "source_port": "outcome",
+      "target": "gap",
+      "target_port": "a"
+    },
+    {
+      "id": "money-outcome-gap-b",
+      "source": "money",
+      "source_port": "outcome",
+      "target": "gap",
+      "target_port": "b"
+    },
+    {
+      "id": "gap-criterion-objective-criteria",
+      "source": "gap",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "price-criterion-objective-criteria",
+      "source": "price",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "cases-cases-experiment-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "experiment",
+      "target_port": "cases"
+    },
+    {
+      "id": "alpha-edit-experiment-edits",
+      "source": "alpha",
+      "source_port": "edit",
+      "target": "experiment",
+      "target_port": "edits"
+    },
+    {
+      "id": "beta-edit-experiment-edits",
+      "source": "beta",
+      "source_port": "edit",
+      "target": "experiment",
+      "target_port": "edits"
+    },
+    {
+      "id": "watch-measurement-experiment-measurements",
+      "source": "watch",
+      "source_port": "measurement",
+      "target": "experiment",
+      "target_port": "measurements"
+    },
+    {
+      "id": "river-outcome-experiment-outcomes",
+      "source": "river",
+      "source_port": "outcome",
+      "target": "experiment",
+      "target_port": "outcomes"
+    },
+    {
+      "id": "money-outcome-experiment-outcomes",
+      "source": "money",
+      "source_port": "outcome",
+      "target": "experiment",
+      "target_port": "outcomes"
+    },
+    {
+      "id": "food-outcome-experiment-outcomes",
+      "source": "food",
+      "source_port": "outcome",
+      "target": "experiment",
+      "target_port": "outcomes"
+    },
+    {
+      "id": "objective-objective-experiment-objective",
+      "source": "objective",
+      "source_port": "objective",
+      "target": "experiment",
+      "target_port": "objective"
+    }
+  ],
+  "presentation": {
+    "notes": [
+      {
+        "id": "note-run",
+        "text": "Run this, then open Results and choose Interaction. Change “At the final ‘the’” to After the layer, run it again, and compare.",
+        "color": "amber",
+        "position": {
+          "x": 1620,
+          "y": 0
+        },
+        "width": 270,
+        "height": 150
+      },
+      {
+        "id": "note-from",
+        "text": "Rebuilt from a written description of an experiment another AI model drew from a blank canvas. docs/experiments/bank says which settings were inferred and how the numbers compare.",
+        "color": "violet",
+        "position": {
+          "x": 1620,
+          "y": 175
+        },
+        "width": 270,
+        "height": 250
+      }
+    ]
+  }
+}

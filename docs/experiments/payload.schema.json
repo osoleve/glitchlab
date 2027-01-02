@@ -1,0 +1,1264 @@
+{
+  "$defs": {
+    "ActionParameter": {
+      "additionalProperties": false,
+      "description": "One bounded control: what it edits, where, and how far it may go.\n\nEvery edit starts from the state that arrives at the site, and a value of zero\nleaves that state untouched.",
+      "properties": {
+        "anchor": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Anchor",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "number"
+        },
+        "minimum": {
+          "title": "Minimum",
+          "type": "number"
+        },
+        "operation": {
+          "enum": [
+            "interpolate",
+            "add_direction",
+            "attenuate"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "site_mode": {
+          "default": "each",
+          "enum": [
+            "each",
+            "together"
+          ],
+          "title": "Site Mode",
+          "type": "string"
+        },
+        "sites": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sites",
+          "type": "array"
+        },
+        "source_anchor": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Anchor"
+        },
+        "source_site": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Site"
+        }
+      },
+      "required": [
+        "id",
+        "operation",
+        "anchor",
+        "sites",
+        "minimum",
+        "maximum"
+      ],
+      "title": "ActionParameter",
+      "type": "object"
+    },
+    "Anchor": {
+      "additionalProperties": false,
+      "description": "A named token position resolved separately in every case.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "rule": {
+          "$ref": "#/$defs/AnchorRule"
+        }
+      },
+      "required": [
+        "id",
+        "rule"
+      ],
+      "title": "Anchor",
+      "type": "object"
+    },
+    "AnchorPosition": {
+      "additionalProperties": false,
+      "description": "One resolved token position, with the token expected to be there.",
+      "properties": {
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "token_id": {
+          "exclusiveMaximum": 4294967296,
+          "minimum": 0,
+          "title": "Token Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "token_id"
+      ],
+      "title": "AnchorPosition",
+      "type": "object"
+    },
+    "AnchorResolution": {
+      "additionalProperties": false,
+      "description": "Where an anchor lands in each of a case's inputs.",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnchorPosition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "target": {
+          "$ref": "#/$defs/AnchorPosition"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "AnchorResolution",
+      "type": "object"
+    },
+    "AnchorRule": {
+      "additionalProperties": false,
+      "description": "How each case's position was chosen, kept so new cases can be added the same way.",
+      "properties": {
+        "index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Index"
+        },
+        "kind": {
+          "enum": [
+            "last_token",
+            "text_match",
+            "index"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurrence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occurrence"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "AnchorRule",
+      "type": "object"
+    },
+    "AssetEntry": {
+      "additionalProperties": false,
+      "description": "A plain numerical array.",
+      "properties": {
+        "byte_order": {
+          "const": "little",
+          "default": "little",
+          "title": "Byte Order",
+          "type": "string"
+        },
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "dtype": {
+          "enum": [
+            "float32",
+            "float64"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256",
+        "dtype",
+        "shape"
+      ],
+      "title": "AssetEntry",
+      "type": "object"
+    },
+    "Budget": {
+      "additionalProperties": false,
+      "description": "Hard ceilings a worker must check before it starts.",
+      "properties": {
+        "max_evidence_bytes": {
+          "minimum": 0,
+          "title": "Max Evidence Bytes",
+          "type": "integer"
+        },
+        "max_trials": {
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Trials",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_trials",
+        "max_evidence_bytes"
+      ],
+      "title": "Budget",
+      "type": "object"
+    },
+    "CaseInput": {
+      "additionalProperties": false,
+      "description": "One exact model input. ``text`` is for readers; workers use ``token_ids``.",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "token_ids": {
+          "items": {
+            "exclusiveMaximum": 4294967296,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Token Ids",
+          "type": "array"
+        },
+        "token_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Token Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "token_ids",
+        "token_sha256"
+      ],
+      "title": "CaseInput",
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "description": "A limit that makes a setting inadmissible without changing its reward.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "number"
+        },
+        "quantity": {
+          "enum": [
+            "edit_cost",
+            "edit_norm",
+            "total_drift",
+            "unrelated_drift",
+            "outside_probability"
+          ],
+          "title": "Quantity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "quantity",
+        "maximum"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "ContrastDirection": {
+      "additionalProperties": false,
+      "description": "Mean(source) − mean(target) activation over reference cases, measured by the worker.",
+      "properties": {
+        "anchor": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Anchor",
+          "type": "string"
+        },
+        "case_ids": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Case Ids",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "contrast",
+          "default": "contrast",
+          "title": "Kind",
+          "type": "string"
+        },
+        "normalize": {
+          "default": "none",
+          "enum": [
+            "none",
+            "unit"
+          ],
+          "title": "Normalize",
+          "type": "string"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured here, or wherever the edit is applied when omitted.",
+          "title": "Site"
+        }
+      },
+      "required": [
+        "id",
+        "anchor",
+        "case_ids"
+      ],
+      "title": "ContrastDirection",
+      "type": "object"
+    },
+    "Controls": {
+      "additionalProperties": false,
+      "description": "Comparison conditions collected alongside the edits.",
+      "properties": {
+        "random_direction_draws": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Random Direction Draws",
+          "type": "integer"
+        },
+        "self_patch": {
+          "default": true,
+          "title": "Self Patch",
+          "type": "boolean"
+        },
+        "untouched": {
+          "default": true,
+          "title": "Untouched",
+          "type": "boolean"
+        }
+      },
+      "title": "Controls",
+      "type": "object"
+    },
+    "DistanceTerm": {
+      "additionalProperties": false,
+      "description": "A weighted-graph distance; improving it earns reward.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "relations": {
+          "items": {
+            "$ref": "#/$defs/Relation"
+          },
+          "minItems": 1,
+          "title": "Relations",
+          "type": "array"
+        },
+        "weight": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "relations"
+      ],
+      "title": "DistanceTerm",
+      "type": "object"
+    },
+    "FileEntry": {
+      "additionalProperties": false,
+      "description": "One file's exact size and contents.",
+      "properties": {
+        "bytes": {
+          "minimum": 0,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "title": "FileEntry",
+      "type": "object"
+    },
+    "ModelRequirement": {
+      "additionalProperties": false,
+      "description": "What the worker must have installed before it may run a trial.",
+      "properties": {
+        "checkpoint_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Checkpoint Digest",
+          "type": "string"
+        },
+        "prompt_template": {
+          "const": "none",
+          "default": "none",
+          "title": "Prompt Template",
+          "type": "string"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "tokenizer_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Tokenizer Digest",
+          "type": "string"
+        },
+        "vocabulary": {
+          "const": "full",
+          "default": "full",
+          "title": "Vocabulary",
+          "type": "string"
+        },
+        "vocabulary_size": {
+          "minimum": 1,
+          "title": "Vocabulary Size",
+          "type": "integer"
+        },
+        "width": {
+          "minimum": 1,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ref",
+        "checkpoint_digest",
+        "tokenizer_digest",
+        "width",
+        "vocabulary_size"
+      ],
+      "title": "ModelRequirement",
+      "type": "object"
+    },
+    "Numerics": {
+      "additionalProperties": false,
+      "description": "Agreement required between conditions that ought to be identical.",
+      "properties": {
+        "control_tolerance": {
+          "default": 1e-06,
+          "minimum": 0,
+          "title": "Control Tolerance",
+          "type": "number"
+        }
+      },
+      "title": "Numerics",
+      "type": "object"
+    },
+    "Objective": {
+      "additionalProperties": false,
+      "description": "Reward = Σ weight·(distance before − distance after) − Σ weight·penalty.",
+      "properties": {
+        "distances": {
+          "items": {
+            "$ref": "#/$defs/DistanceTerm"
+          },
+          "title": "Distances",
+          "type": "array"
+        },
+        "penalties": {
+          "items": {
+            "$ref": "#/$defs/PenaltyTerm"
+          },
+          "title": "Penalties",
+          "type": "array"
+        }
+      },
+      "title": "Objective",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "description": "Record how one site moved, optionally projected on a direction.",
+      "properties": {
+        "anchor": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Anchor",
+          "type": "string"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "site": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "anchor",
+        "site"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "description": "A set of exact continuations whose scores are pooled with log-sum-exp.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "items": {
+              "exclusiveMaximum": 4294967296,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Members",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "members"
+      ],
+      "title": "Outcome",
+      "type": "object"
+    },
+    "ParameterSetting": {
+      "additionalProperties": false,
+      "description": "One control's value and the sites it touches in this trial.",
+      "properties": {
+        "sites": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sites",
+          "type": "array"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "sites"
+      ],
+      "title": "ParameterSetting",
+      "type": "object"
+    },
+    "PenaltyTerm": {
+      "additionalProperties": false,
+      "description": "A nonnegative side effect that costs reward.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "quantity": {
+          "enum": [
+            "edit_cost",
+            "edit_norm",
+            "total_drift",
+            "unrelated_drift",
+            "outside_probability"
+          ],
+          "title": "Quantity",
+          "type": "string"
+        },
+        "weight": {
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "quantity",
+        "weight"
+      ],
+      "title": "PenaltyTerm",
+      "type": "object"
+    },
+    "Readout": {
+      "additionalProperties": false,
+      "description": "Where next-token scores are read and how they are grouped.",
+      "properties": {
+        "anchor": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Anchor",
+          "type": "string"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/Outcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
+        },
+        "score_space": {
+          "enum": [
+            "logit",
+            "log_probability"
+          ],
+          "title": "Score Space",
+          "type": "string"
+        },
+        "top_tokens": {
+          "default": 8,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Top Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "anchor",
+        "score_space"
+      ],
+      "title": "Readout",
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "description": "A weighted edge saying what score(a) − score(b) should become.",
+      "properties": {
+        "a": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "A",
+          "type": "string"
+        },
+        "amount": {
+          "default": 0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "b": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "B",
+          "type": "string"
+        },
+        "goal": {
+          "enum": [
+            "match_source",
+            "reach",
+            "shift",
+            "hold"
+          ],
+          "title": "Goal",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "goal"
+      ],
+      "title": "Relation",
+      "type": "object"
+    },
+    "Site": {
+      "additionalProperties": false,
+      "description": "One point in the computation. Layers count from zero and passes from one.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "layer_index": {
+          "minimum": 0,
+          "title": "Layer Index",
+          "type": "integer"
+        },
+        "pass_number": {
+          "minimum": 1,
+          "title": "Pass Number",
+          "type": "integer"
+        },
+        "point": {
+          "title": "Point",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "layer_index",
+        "pass_number",
+        "point"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "Strategy": {
+      "additionalProperties": false,
+      "description": "How settings were chosen. Changing this leaves the scientific question alone.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "grid",
+            "one_at_a_time",
+            "random"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "samples": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Samples",
+          "type": "integer"
+        },
+        "seed": {
+          "default": 0,
+          "exclusiveMaximum": 9007199254740992,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "values": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            }
+          },
+          "title": "Values",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Strategy",
+      "type": "object"
+    },
+    "VectorDirection": {
+      "additionalProperties": false,
+      "description": "An explicit vector stored as a numerical asset.",
+      "properties": {
+        "asset": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Asset",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "vector",
+          "default": "vector",
+          "title": "Kind",
+          "type": "string"
+        },
+        "normalize": {
+          "default": "none",
+          "enum": [
+            "none",
+            "unit"
+          ],
+          "title": "Normalize",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "asset"
+      ],
+      "title": "VectorDirection",
+      "type": "object"
+    },
+    "cases.jsonl line": {
+      "additionalProperties": false,
+      "description": "A target input, an optional paired source, and where each anchor lands.",
+      "properties": {
+        "anchors": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "$ref": "#/$defs/AnchorResolution"
+            }
+          },
+          "title": "Anchors",
+          "type": "object"
+        },
+        "family": {
+          "default": "",
+          "title": "Family",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Metadata",
+          "type": "object"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "split": {
+          "enum": [
+            "search",
+            "held_out",
+            "reference"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/CaseInput"
+        }
+      },
+      "required": [
+        "id",
+        "split",
+        "target"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "manifest.json": {
+      "additionalProperties": false,
+      "description": "The bundle's table of contents and identity.",
+      "properties": {
+        "annotations": {
+          "additionalProperties": true,
+          "description": "Names for people. Excluded from both digests.",
+          "title": "Annotations",
+          "type": "object"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/AssetEntry"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "experiment_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Experiment Digest",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileEntry"
+          },
+          "title": "Files",
+          "type": "array"
+        },
+        "format": {
+          "const": "activation-experiment",
+          "default": "activation-experiment",
+          "title": "Format",
+          "type": "string"
+        },
+        "format_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Format Version",
+          "type": "integer"
+        },
+        "question_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Question Digest",
+          "type": "string"
+        },
+        "required_operations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Operations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "experiment_digest",
+        "question_digest",
+        "required_operations",
+        "files"
+      ],
+      "title": "Manifest",
+      "type": "object"
+    },
+    "plan.json": {
+      "additionalProperties": false,
+      "description": "Everything a worker needs besides the cases, the trial list and the assets.",
+      "properties": {
+        "anchors": {
+          "items": {
+            "$ref": "#/$defs/Anchor"
+          },
+          "title": "Anchors",
+          "type": "array"
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/Constraint"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "controls": {
+          "$ref": "#/$defs/Controls"
+        },
+        "directions": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "contrast": "#/$defs/ContrastDirection",
+                "vector": "#/$defs/VectorDirection"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ContrastDirection"
+              },
+              {
+                "$ref": "#/$defs/VectorDirection"
+              }
+            ]
+          },
+          "title": "Directions",
+          "type": "array"
+        },
+        "episode": {
+          "const": "fixed_prefix",
+          "default": "fixed_prefix",
+          "title": "Episode",
+          "type": "string"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelRequirement"
+        },
+        "numerics": {
+          "$ref": "#/$defs/Numerics"
+        },
+        "objective": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Objective"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ActionParameter"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "readout": {
+          "$ref": "#/$defs/Readout"
+        },
+        "retention": {
+          "default": "scores",
+          "enum": [
+            "scores",
+            "vectors",
+            "distributions"
+          ],
+          "title": "Retention",
+          "type": "string"
+        },
+        "sites": {
+          "items": {
+            "$ref": "#/$defs/Site"
+          },
+          "title": "Sites",
+          "type": "array"
+        },
+        "strategy": {
+          "$ref": "#/$defs/Strategy"
+        }
+      },
+      "required": [
+        "model",
+        "anchors",
+        "readout",
+        "controls",
+        "strategy",
+        "budget"
+      ],
+      "title": "ExperimentPlan",
+      "type": "object"
+    },
+    "trials.jsonl line": {
+      "additionalProperties": false,
+      "description": "One logical trial. Its key is derived from the experiment digest and this record.",
+      "properties": {
+        "case": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Case",
+          "type": "string"
+        },
+        "condition": {
+          "enum": [
+            "untouched",
+            "self_patch",
+            "edit",
+            "random_direction"
+          ],
+          "title": "Condition",
+          "type": "string"
+        },
+        "draw": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Draw",
+          "type": "integer"
+        },
+        "index": {
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "pair": {
+          "default": "",
+          "title": "Pair",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "exclusiveMaximum": 9007199254740992,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "settings": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_-]{0,63}$": {
+              "$ref": "#/$defs/ParameterSetting"
+            }
+          },
+          "title": "Settings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "index",
+        "case",
+        "condition"
+      ],
+      "title": "Trial",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "cases.jsonl line": {
+      "$ref": "#/$defs/cases.jsonl line"
+    },
+    "manifest.json": {
+      "$ref": "#/$defs/manifest.json"
+    },
+    "plan.json": {
+      "$ref": "#/$defs/plan.json"
+    },
+    "trials.jsonl line": {
+      "$ref": "#/$defs/trials.jsonl line"
+    }
+  },
+  "title": "Activation experiment payload, version 1",
+  "type": "object"
+}

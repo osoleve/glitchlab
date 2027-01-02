@@ -26,6 +26,7 @@ dependencies = [
 
 [project.scripts]
 glitchlab = "glitchlab.server:main"
+glitchlab-experiment = "glitchlab.experiments.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/osoleve/glitchlab"

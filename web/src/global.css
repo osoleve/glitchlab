@@ -31,13 +31,13 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 2px solid rgba(211, 173, 114, 0.72);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 ::selection {
-  color: #17111c;
-  background: #ceb9ef;
+  color: #0a2c1e;
+  background: var(--selection);
 }
 
 ::-webkit-scrollbar {
@@ -46,23 +46,23 @@ summary:focus-visible {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f0c12;
+  background: var(--well);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #39313e;
-  border: 2px solid #0f0c12;
+  background: var(--rule);
+  border: 2px solid var(--well);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #514657;
+  background: var(--muted);
 }
 
 @keyframes loom-after-hours-breathe {
   50% {
     box-shadow:
-      0 20px 42px rgba(0, 0, 0, 0.28),
-      0 0 22px color-mix(in srgb, var(--accent) 8%, transparent);
+      0 0 0 1px var(--accent),
+      0 0 22px color-mix(in srgb, var(--accent) 22%, transparent);
   }
 }
 

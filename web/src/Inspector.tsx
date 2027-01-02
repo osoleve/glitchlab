@@ -2,6 +2,8 @@ import { ChevronRight, Gauge, GitBranch, PanelRightClose, Trash2 } from "lucide-
 import { useEffect, useMemo, useState } from "react";
 import { ComparePreviewValue } from "./ComparePreviewValue";
 import { ErrorBoundary, PreviewErrorFallback } from "./ErrorBoundary";
+import { InspectorFeedback } from "./experiments/InspectorFeedback";
+import { fieldApplies } from "./experiments/inspectionFields";
 import styles from "./Inspector.module.css";
 import { moduleClassNames as cx } from "./moduleClassNames";
 import { PreviewValue } from "./PreviewValue";
@@ -357,6 +359,9 @@ export function Inspector({
                   {selectedNode.data.definition.description}
                 </p>
               </section>
+              {selectedNode.data.inspection && (
+                <InspectorFeedback inspection={selectedNode.data.inspection} />
+              )}
               <section className={cx(styles, "inspector-section fields-section")}>
                 <h2>Configuration</h2>
                 {selectedNode.data.definition.fields.length > 0 && (
@@ -370,6 +375,7 @@ export function Inspector({
                   <p className={cx(styles, "empty-copy")}>This node has no local controls.</p>
                 )}
                 {selectedNode.data.definition.fields.map((field) => {
+                  if (!fieldApplies(field, selectedNode.data.config)) return null;
                   const value = selectedNode.data.config[field.name] ?? field.default;
                   const portMode = selectedNode.data.controlPorts[field.name];
                   const acceptsInput = portMode === "input" || portMode === "passthrough";
@@ -417,6 +423,13 @@ export function Inspector({
                           value={String(value ?? "")}
                           onChange={(event) => onUpdateField(field.name, event.target.value)}
                         >
+                          {/* A setting nobody offers now must not pass for the first one in the list. */}
+                          {value !== undefined &&
+                            !field.options.some((option) => option.value === String(value)) && (
+                              <option value={String(value)}>
+                                {String(value) || "not set"} (not offered here)
+                              </option>
+                            )}
                           {field.options.map((option) => (
                             <option value={option.value} key={option.value}>
                               {option.label}

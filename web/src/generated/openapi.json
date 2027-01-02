@@ -1,6 +1,464 @@
 {
   "components": {
     "schemas": {
+      "ActionParameter": {
+        "additionalProperties": false,
+        "description": "One bounded control: what it edits, where, and how far it may go.\n\nEvery edit starts from the state that arrives at the site, and a value of zero\nleaves that state untouched.",
+        "properties": {
+          "anchor": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "operation": {
+            "enum": [
+              "interpolate",
+              "add_direction",
+              "attenuate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "site_mode": {
+            "default": "each",
+            "enum": [
+              "each",
+              "together"
+            ],
+            "title": "Site Mode",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Sites",
+            "type": "array"
+          },
+          "source_anchor": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Anchor"
+          },
+          "source_site": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Site"
+          }
+        },
+        "required": [
+          "id",
+          "operation",
+          "anchor",
+          "sites",
+          "minimum",
+          "maximum"
+        ],
+        "title": "ActionParameter",
+        "type": "object"
+      },
+      "ActivationPoint": {
+        "additionalProperties": false,
+        "description": "One named place inside a layer.",
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ActivationPoint",
+        "type": "object"
+      },
+      "Anchor": {
+        "additionalProperties": false,
+        "description": "A named token position resolved separately in every case.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/AnchorRule"
+          }
+        },
+        "required": [
+          "id",
+          "rule"
+        ],
+        "title": "Anchor",
+        "type": "object"
+      },
+      "AnchorRule": {
+        "additionalProperties": false,
+        "description": "How each case's position was chosen, kept so new cases can be added the same way.",
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "kind": {
+            "enum": [
+              "last_token",
+              "text_match",
+              "index"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "AnchorRule",
+        "type": "object"
+      },
+      "AppliedEdit": {
+        "additionalProperties": false,
+        "description": "What was actually changed at one site.\n\nAn edit whose ``value`` is 0 is skipped, and still listed: it reports no movement and the\nstate that arrived as both its before and its after.",
+        "properties": {
+          "after_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "After Sha256",
+            "type": "string"
+          },
+          "before_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Before Sha256",
+            "type": "string"
+          },
+          "displacement_norm": {
+            "title": "Displacement Norm",
+            "type": "number"
+          },
+          "layer_index": {
+            "title": "Layer Index",
+            "type": "integer"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          },
+          "pass_number": {
+            "title": "Pass Number",
+            "type": "integer"
+          },
+          "point": {
+            "title": "Point",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          },
+          "token_id": {
+            "title": "Token Id",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "parameter",
+          "site",
+          "layer_index",
+          "pass_number",
+          "point",
+          "position",
+          "token_id",
+          "value",
+          "displacement_norm",
+          "before_sha256",
+          "after_sha256"
+        ],
+        "title": "AppliedEdit",
+        "type": "object"
+      },
+      "AspectDifference": {
+        "description": "One part of two experiments that is not the same.",
+        "properties": {
+          "aspect": {
+            "title": "Aspect",
+            "type": "string"
+          },
+          "left": {
+            "title": "Left",
+            "type": "string"
+          },
+          "right": {
+            "title": "Right",
+            "type": "string"
+          }
+        },
+        "required": [
+          "aspect",
+          "left",
+          "right"
+        ],
+        "title": "AspectDifference",
+        "type": "object"
+      },
+      "AssetEntry": {
+        "additionalProperties": false,
+        "description": "A plain numerical array.",
+        "properties": {
+          "byte_order": {
+            "const": "little",
+            "default": "little",
+            "title": "Byte Order",
+            "type": "string"
+          },
+          "bytes": {
+            "minimum": 0.0,
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "dtype": {
+            "enum": [
+              "float32",
+              "float64"
+            ],
+            "title": "Dtype",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "shape": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Shape",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "bytes",
+          "sha256",
+          "dtype",
+          "shape"
+        ],
+        "title": "AssetEntry",
+        "type": "object"
+      },
+      "Baseline": {
+        "description": "The untouched scores one case is compared with.",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/ScoreSet"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "before"
+        ],
+        "title": "Baseline",
+        "type": "object"
+      },
+      "Budget": {
+        "additionalProperties": false,
+        "description": "Hard ceilings a worker must check before it starts.",
+        "properties": {
+          "max_evidence_bytes": {
+            "minimum": 0.0,
+            "title": "Max Evidence Bytes",
+            "type": "integer"
+          },
+          "max_trials": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max Trials",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_trials",
+          "max_evidence_bytes"
+        ],
+        "title": "Budget",
+        "type": "object"
+      },
+      "CaseView": {
+        "description": "One case in words.",
+        "properties": {
+          "anchors": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Anchors",
+            "type": "object"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Tokens",
+            "type": "array"
+          },
+          "split": {
+            "title": "Split",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_tokens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Target Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "split",
+          "family",
+          "target",
+          "source",
+          "anchors"
+        ],
+        "title": "CaseView",
+        "type": "object"
+      },
       "CatalogResponse": {
         "description": "Complete catalog and live optional-plugin metadata.",
         "properties": {
@@ -28,6 +486,298 @@
           "plugin"
         ],
         "title": "CatalogResponse",
+        "type": "object"
+      },
+      "CompileIssue": {
+        "description": "One problem or remark, tied to the canvas node that can fix it.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "node_path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Path",
+            "type": "array"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "code",
+          "message"
+        ],
+        "title": "CompileIssue",
+        "type": "object"
+      },
+      "CompiledExperimentResponse": {
+        "description": "A stored experiment with its contents.",
+        "properties": {
+          "archive_bytes": {
+            "title": "Archive Bytes",
+            "type": "integer"
+          },
+          "experiment": {
+            "$ref": "#/components/schemas/ExperimentView"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/Manifest"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ExperimentPlan"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ExperimentReport"
+          },
+          "sample_cases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sample Cases",
+            "type": "array"
+          },
+          "sample_trials": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sample Trials",
+            "type": "array"
+          }
+        },
+        "required": [
+          "report",
+          "experiment",
+          "manifest",
+          "plan",
+          "sample_cases",
+          "sample_trials",
+          "archive_bytes"
+        ],
+        "title": "CompiledExperimentResponse",
+        "type": "object"
+      },
+      "Constraint": {
+        "additionalProperties": false,
+        "description": "A limit that makes a setting inadmissible without changing its reward.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "quantity": {
+            "enum": [
+              "edit_cost",
+              "edit_norm",
+              "total_drift",
+              "unrelated_drift",
+              "outside_probability"
+            ],
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "quantity",
+          "maximum"
+        ],
+        "title": "Constraint",
+        "type": "object"
+      },
+      "ConstraintResult": {
+        "additionalProperties": false,
+        "description": "One limit and whether the setting stayed inside it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "satisfied": {
+            "title": "Satisfied",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "quantity",
+          "value",
+          "maximum",
+          "satisfied"
+        ],
+        "title": "ConstraintResult",
+        "type": "object"
+      },
+      "ContrastDirection": {
+        "additionalProperties": false,
+        "description": "Mean(source) − mean(target) activation over reference cases, measured by the worker.",
+        "properties": {
+          "anchor": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "case_ids": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Case Ids",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "contrast",
+            "default": "contrast",
+            "title": "Kind",
+            "type": "string"
+          },
+          "normalize": {
+            "default": "none",
+            "enum": [
+              "none",
+              "unit"
+            ],
+            "title": "Normalize",
+            "type": "string"
+          },
+          "site": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured here, or wherever the edit is applied when omitted.",
+            "title": "Site"
+          }
+        },
+        "required": [
+          "id",
+          "anchor",
+          "case_ids"
+        ],
+        "title": "ContrastDirection",
+        "type": "object"
+      },
+      "ControlCheck": {
+        "description": "Whether one kind of control behaved.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "self_patch",
+              "zero_strength",
+              "random_direction"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "worst": {
+            "title": "Worst",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "passed",
+          "total",
+          "worst",
+          "ok",
+          "message"
+        ],
+        "title": "ControlCheck",
+        "type": "object"
+      },
+      "Controls": {
+        "additionalProperties": false,
+        "description": "Comparison conditions collected alongside the edits.",
+        "properties": {
+          "random_direction_draws": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Random Direction Draws",
+            "type": "integer"
+          },
+          "self_patch": {
+            "default": true,
+            "title": "Self Patch",
+            "type": "boolean"
+          },
+          "untouched": {
+            "default": true,
+            "title": "Untouched",
+            "type": "boolean"
+          }
+        },
+        "title": "Controls",
         "type": "object"
       },
       "DeleteGraphDocumentResponse": {
@@ -122,6 +872,37 @@
         "title": "DeletedWorkflow",
         "type": "object"
       },
+      "DistanceTerm": {
+        "additionalProperties": false,
+        "description": "A weighted-graph distance; improving it earns reward.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/Relation"
+            },
+            "minItems": 1,
+            "title": "Relations",
+            "type": "array"
+          },
+          "weight": {
+            "default": 1,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "relations"
+        ],
+        "title": "DistanceTerm",
+        "type": "object"
+      },
       "EdgesTransferredEvent": {
         "description": "Named graph edges supplied values to one node without exposing the values.",
         "properties": {
@@ -170,6 +951,693 @@
           "edge_ids"
         ],
         "title": "EdgesTransferredEvent",
+        "type": "object"
+      },
+      "EvaluateRequest": {
+        "description": "Freeze a setting and open the held-out cases.",
+        "properties": {
+          "experiment_digest": {
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "worker": {
+            "title": "Worker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker",
+          "experiment_digest",
+          "settings"
+        ],
+        "title": "EvaluateRequest",
+        "type": "object"
+      },
+      "EvaluatedCase": {
+        "description": "One held-out case under a frozen setting.",
+        "properties": {
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/ObservationReply"
+          },
+          "random_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The random edit's reward, only when it could be verified.",
+            "title": "Random Reward"
+          },
+          "random_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          }
+        },
+        "required": [
+          "case",
+          "observation",
+          "verdict"
+        ],
+        "title": "EvaluatedCase",
+        "type": "object"
+      },
+      "Evaluation": {
+        "description": "A frozen setting tried on cases nobody tuned on.",
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "times_opened": {
+            "title": "Times Opened",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "settings",
+          "cases",
+          "times_opened"
+        ],
+        "title": "Evaluation",
+        "type": "object"
+      },
+      "EvidenceReference": {
+        "additionalProperties": false,
+        "description": "A numerical array held by digest and fetched only on request.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "dtype": {
+            "title": "Dtype",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "shape": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Shape",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "sha256",
+          "dtype",
+          "shape",
+          "bytes"
+        ],
+        "title": "EvidenceReference",
+        "type": "object"
+      },
+      "EvidenceResponse": {
+        "description": "One collected array.",
+        "properties": {
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sha256",
+          "values"
+        ],
+        "title": "EvidenceResponse",
+        "type": "object"
+      },
+      "ExperimentPlan": {
+        "additionalProperties": false,
+        "description": "Everything a worker needs besides the cases, the trial list and the assets.",
+        "properties": {
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "title": "Anchors",
+            "type": "array"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/Budget"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/Constraint"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "controls": {
+            "$ref": "#/components/schemas/Controls"
+          },
+          "directions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "contrast": "#/components/schemas/ContrastDirection",
+                  "vector": "#/components/schemas/VectorDirection"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ContrastDirection"
+                },
+                {
+                  "$ref": "#/components/schemas/VectorDirection"
+                }
+              ]
+            },
+            "title": "Directions",
+            "type": "array"
+          },
+          "episode": {
+            "const": "fixed_prefix",
+            "default": "fixed_prefix",
+            "title": "Episode",
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelRequirement"
+          },
+          "numerics": {
+            "$ref": "#/components/schemas/Numerics"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Objective"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ActionParameter"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "readout": {
+            "$ref": "#/components/schemas/Readout"
+          },
+          "retention": {
+            "default": "scores",
+            "enum": [
+              "scores",
+              "vectors",
+              "distributions"
+            ],
+            "title": "Retention",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/Site"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/Strategy"
+          }
+        },
+        "required": [
+          "model",
+          "anchors",
+          "readout",
+          "controls",
+          "strategy",
+          "budget"
+        ],
+        "title": "ExperimentPlan",
+        "type": "object"
+      },
+      "ExperimentReport": {
+        "description": "The result of checking an experiment before anything runs.",
+        "properties": {
+          "cases": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Cases",
+            "type": "object"
+          },
+          "conditions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Conditions",
+            "type": "object"
+          },
+          "evidence_bytes": {
+            "default": 0,
+            "title": "Evidence Bytes",
+            "type": "integer"
+          },
+          "experiment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Digest"
+          },
+          "has_objective": {
+            "default": false,
+            "title": "Has Objective",
+            "type": "boolean"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CompileIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterSummary"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
+          "question_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Digest"
+          },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "trial_count": {
+            "default": 0,
+            "title": "Trial Count",
+            "type": "integer"
+          },
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerEligibility"
+            },
+            "title": "Workers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "issues"
+        ],
+        "title": "ExperimentReport",
+        "type": "object"
+      },
+      "ExperimentRunHistoryResponse": {
+        "description": "What happened during a run, and the graph it came from.",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/RunEventRecord"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "graph": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "graph_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Digest"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "worker": {
+            "additionalProperties": true,
+            "title": "Worker",
+            "type": "object"
+          }
+        },
+        "required": [
+          "events",
+          "graph",
+          "graph_digest",
+          "node_id",
+          "worker"
+        ],
+        "title": "ExperimentRunHistoryResponse",
+        "type": "object"
+      },
+      "ExperimentRunListResponse": {
+        "description": "Recent runs and live sessions.",
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSummary"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs",
+          "sessions"
+        ],
+        "title": "ExperimentRunListResponse",
+        "type": "object"
+      },
+      "ExperimentRunResponse": {
+        "description": "One run's current state.",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "title": "ExperimentRunResponse",
+        "type": "object"
+      },
+      "ExperimentSource": {
+        "description": "An experiment, either drawn on a canvas or already stored.",
+        "properties": {
+          "experiment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Digest"
+          },
+          "graph": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          }
+        },
+        "title": "ExperimentSource",
+        "type": "object"
+      },
+      "ExperimentView": {
+        "description": "An experiment described for people, from its bundle alone.",
+        "properties": {
+          "aspects": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Aspects",
+            "type": "object"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseView"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "components": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Components",
+            "type": "object"
+          },
+          "constraints": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "object"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "has_objective": {
+            "title": "Has Objective",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "observations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Observations",
+            "type": "object"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterView"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_digest": {
+            "title": "Question Digest",
+            "type": "string"
+          },
+          "readout_anchor": {
+            "title": "Readout Anchor",
+            "type": "string"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationView"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "retention": {
+            "title": "Retention",
+            "type": "string"
+          },
+          "score_space": {
+            "title": "Score Space",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/SiteView"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trials": {
+            "title": "Trials",
+            "type": "integer"
+          },
+          "watched": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationView"
+            },
+            "title": "Watched",
+            "type": "array"
+          }
+        },
+        "required": [
+          "digest",
+          "question_digest",
+          "title",
+          "question",
+          "model",
+          "simulated",
+          "score_space",
+          "readout_anchor",
+          "sites",
+          "parameters",
+          "outcomes",
+          "cases",
+          "relations",
+          "components",
+          "constraints",
+          "observations",
+          "watched",
+          "has_objective",
+          "retention",
+          "strategy",
+          "trials",
+          "aspects"
+        ],
+        "title": "ExperimentView",
         "type": "object"
       },
       "FieldDefinition": {
@@ -233,10 +1701,37 @@
               "glitchling",
               "gaggle",
               "corruption",
-              "file"
+              "file",
+              "checkpoint",
+              "cases",
+              "site",
+              "direction",
+              "edit",
+              "outcome",
+              "measurement",
+              "criterion",
+              "objective",
+              "constraint",
+              "experiment"
             ],
             "title": "Type",
             "type": "string"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {},
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Other field values that make this one relevant. Any listed value matches.",
+            "title": "When"
           }
         },
         "required": [
@@ -269,6 +1764,33 @@
           "value"
         ],
         "title": "FieldOption",
+        "type": "object"
+      },
+      "FileEntry": {
+        "additionalProperties": false,
+        "description": "One file's exact size and contents.",
+        "properties": {
+          "bytes": {
+            "minimum": 0.0,
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "bytes",
+          "sha256"
+        ],
+        "title": "FileEntry",
         "type": "object"
       },
       "FramePresentation": {
@@ -580,6 +2102,42 @@
         "title": "GraphEdge",
         "type": "object"
       },
+      "GraphFileRequest": {
+        "description": "The contents of a graph file, before anything about it is known to be valid.",
+        "properties": {
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "GraphFileRequest",
+        "type": "object"
+      },
+      "GraphFileResponse": {
+        "description": "A graph read from a file, plus the definitions its nodes need.",
+        "properties": {
+          "definitions": {
+            "items": {
+              "$ref": "#/components/schemas/NodeDefinition"
+            },
+            "title": "Definitions",
+            "type": "array"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphSpec"
+          }
+        },
+        "required": [
+          "graph",
+          "definitions"
+        ],
+        "title": "GraphFileResponse",
+        "type": "object"
+      },
       "GraphNode": {
         "description": "A configured node in a Glitchlab graph.",
         "properties": {
@@ -783,6 +2341,54 @@
         "title": "GraphTemplateSummary",
         "type": "object"
       },
+      "GroupScore": {
+        "description": "One word group worked out again from the raw scores of its tokens.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "description": "Pooled again here from the words above.",
+            "title": "Before",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "recorded_after": {
+            "title": "Recorded After",
+            "type": "number"
+          },
+          "recorded_before": {
+            "title": "Recorded Before",
+            "type": "number"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordScore"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "words",
+          "before",
+          "after",
+          "recorded_before",
+          "recorded_after"
+        ],
+        "title": "GroupScore",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -823,6 +2429,78 @@
           "glitchlings"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "ImportResponse": {
+        "description": "What an uploaded file turned out to hold.",
+        "properties": {
+          "experiment_digest": {
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "experiment",
+              "run"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "required": [
+          "kind",
+          "experiment_digest"
+        ],
+        "title": "ImportResponse",
+        "type": "object"
+      },
+      "InspectRequest": {
+        "description": "A graph to check as it stands.",
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/GraphSpec"
+          }
+        },
+        "required": [
+          "graph"
+        ],
+        "title": "InspectRequest",
+        "type": "object"
+      },
+      "InspectionResponse": {
+        "description": "Live feedback for every experiment node and whatever feeds it.",
+        "properties": {
+          "experiments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ExperimentReport"
+            },
+            "title": "Experiments",
+            "type": "object"
+          },
+          "nodes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NodeInspection"
+            },
+            "title": "Nodes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "nodes",
+          "experiments"
+        ],
+        "title": "InspectionResponse",
         "type": "object"
       },
       "LoadGraphDocumentResponse": {
@@ -1024,6 +2702,386 @@
         "title": "LoomState",
         "type": "object"
       },
+      "Manifest": {
+        "additionalProperties": false,
+        "description": "The bundle's table of contents and identity.",
+        "properties": {
+          "annotations": {
+            "additionalProperties": true,
+            "description": "Names for people. Excluded from both digests.",
+            "title": "Annotations",
+            "type": "object"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetEntry"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "experiment_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "format": {
+            "const": "activation-experiment",
+            "default": "activation-experiment",
+            "title": "Format",
+            "type": "string"
+          },
+          "format_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "question_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Question Digest",
+            "type": "string"
+          },
+          "required_operations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "experiment_digest",
+          "question_digest",
+          "required_operations",
+          "files"
+        ],
+        "title": "Manifest",
+        "type": "object"
+      },
+      "MatchedTrial": {
+        "description": "The same trial in two runs.",
+        "properties": {
+          "basis": {
+            "description": "Requested trials ask for the same edits. Performed trials ask for different ones, and come to the same computation once edits of strength zero are skipped.",
+            "enum": [
+              "requested",
+              "performed"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "identical": {
+            "title": "Identical",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "largest_difference": {
+            "title": "Largest Difference",
+            "type": "number"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "left_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Reward"
+          },
+          "left_verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          },
+          "right": {
+            "title": "Right",
+            "type": "integer"
+          },
+          "right_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right Reward"
+          },
+          "right_verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          },
+          "trusted": {
+            "description": "False when either measurement is in doubt.",
+            "title": "Trusted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "left",
+          "right",
+          "left_reward",
+          "right_reward",
+          "left_verdict",
+          "right_verdict",
+          "basis",
+          "trusted",
+          "largest_difference",
+          "identical"
+        ],
+        "title": "MatchedTrial",
+        "type": "object"
+      },
+      "Measurements": {
+        "additionalProperties": false,
+        "description": "Raw measured values. Objectives are always recomputable from these alone.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/ScoreSet"
+          },
+          "before": {
+            "$ref": "#/components/schemas/ScoreSet"
+          },
+          "observations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SiteMovement"
+            },
+            "title": "Observations",
+            "type": "object"
+          },
+          "quantities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "enum": [
+                "edit_cost",
+                "edit_norm",
+                "total_drift",
+                "unrelated_drift",
+                "outside_probability"
+              ]
+            },
+            "title": "Quantities",
+            "type": "object"
+          },
+          "score_space": {
+            "enum": [
+              "logit",
+              "log_probability"
+            ],
+            "title": "Score Space",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreSet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenMovement"
+            },
+            "title": "Top Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "score_space",
+          "before",
+          "after",
+          "quantities"
+        ],
+        "title": "Measurements",
+        "type": "object"
+      },
+      "ModelDescriptor": {
+        "additionalProperties": false,
+        "description": "A worker's account of one installed model.",
+        "properties": {
+          "activation_dtype": {
+            "title": "Activation Dtype",
+            "type": "string"
+          },
+          "checkpoint_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Checkpoint Digest",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layers": {
+            "title": "Layers",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "passes": {
+            "title": "Passes",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ActivationPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "repeated_layers": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Repeated Layers",
+            "type": "array"
+          },
+          "score_dtype": {
+            "title": "Score Dtype",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSupport"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "tokenizer_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Tokenizer Digest",
+            "type": "string"
+          },
+          "vocabulary": {
+            "default": "full",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Vocabulary",
+            "type": "string"
+          },
+          "vocabulary_size": {
+            "title": "Vocabulary Size",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ref",
+          "label",
+          "simulated",
+          "checkpoint_digest",
+          "tokenizer_digest",
+          "width",
+          "layers",
+          "passes",
+          "vocabulary_size",
+          "max_tokens",
+          "activation_dtype",
+          "score_dtype",
+          "points",
+          "sites"
+        ],
+        "title": "ModelDescriptor",
+        "type": "object"
+      },
+      "ModelRequirement": {
+        "additionalProperties": false,
+        "description": "What the worker must have installed before it may run a trial.",
+        "properties": {
+          "checkpoint_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Checkpoint Digest",
+            "type": "string"
+          },
+          "prompt_template": {
+            "const": "none",
+            "default": "none",
+            "title": "Prompt Template",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "tokenizer_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Tokenizer Digest",
+            "type": "string"
+          },
+          "vocabulary": {
+            "const": "full",
+            "default": "full",
+            "title": "Vocabulary",
+            "type": "string"
+          },
+          "vocabulary_size": {
+            "minimum": 1.0,
+            "title": "Vocabulary Size",
+            "type": "integer"
+          },
+          "width": {
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ref",
+          "checkpoint_digest",
+          "tokenizer_digest",
+          "width",
+          "vocabulary_size"
+        ],
+        "title": "ModelRequirement",
+        "type": "object"
+      },
       "NodeCompletedEvent": {
         "description": "A node completed successfully.",
         "properties": {
@@ -1098,6 +3156,28 @@
               }
             ],
             "title": "Editor"
+          },
+          "face": {
+            "anyOf": [
+              {
+                "enum": [
+                  "checkpoint",
+                  "cases",
+                  "site",
+                  "edit",
+                  "words",
+                  "comparison",
+                  "objective",
+                  "experiment"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A direct-manipulation view drawn on the canvas node.",
+            "title": "Face"
           },
           "fields": {
             "items": {
@@ -1229,6 +3309,44 @@
           "error"
         ],
         "title": "NodeFailedEvent",
+        "type": "object"
+      },
+      "NodeInspection": {
+        "description": "What is known about one node right now.",
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CompileIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "incomplete",
+              "waiting",
+              "needs_run",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "view": {
+            "additionalProperties": true,
+            "title": "View",
+            "type": "object"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "NodeInspection",
         "type": "object"
       },
       "NodePreviewPresentation": {
@@ -1393,6 +3511,492 @@
         "title": "NotePresentation",
         "type": "object"
       },
+      "Numerics": {
+        "additionalProperties": false,
+        "description": "Agreement required between conditions that ought to be identical.",
+        "properties": {
+          "control_tolerance": {
+            "default": 1e-06,
+            "minimum": 0.0,
+            "title": "Control Tolerance",
+            "type": "number"
+          }
+        },
+        "title": "Numerics",
+        "type": "object"
+      },
+      "Objective": {
+        "additionalProperties": false,
+        "description": "Reward = Σ weight·(distance before − distance after) − Σ weight·penalty.",
+        "properties": {
+          "distances": {
+            "items": {
+              "$ref": "#/components/schemas/DistanceTerm"
+            },
+            "title": "Distances",
+            "type": "array"
+          },
+          "penalties": {
+            "items": {
+              "$ref": "#/components/schemas/PenaltyTerm"
+            },
+            "title": "Penalties",
+            "type": "array"
+          }
+        },
+        "title": "Objective",
+        "type": "object"
+      },
+      "Observation": {
+        "additionalProperties": false,
+        "description": "Record how one site moved, optionally projected on a direction.",
+        "properties": {
+          "anchor": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "site": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "anchor",
+          "site"
+        ],
+        "title": "Observation",
+        "type": "object"
+      },
+      "ObservationReply": {
+        "additionalProperties": false,
+        "description": "Everything a controller may see after one action.",
+        "properties": {
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "number"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedEdit"
+            },
+            "title": "Edits",
+            "type": "array"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceReference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Arrays the digest covers. Absent only in steps recorded before it was added.",
+            "title": "Evidence"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_version": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Version"
+          },
+          "measurements": {
+            "$ref": "#/components/schemas/Measurements"
+          },
+          "protocol_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Protocol Version",
+            "type": "integer"
+          },
+          "result_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Result Sha256",
+            "type": "string"
+          },
+          "score": {
+            "$ref": "#/components/schemas/ScoreCard"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "observation",
+            "default": "observation",
+            "title": "Type",
+            "type": "string"
+          },
+          "update": {
+            "title": "Update",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "update",
+          "case",
+          "simulated",
+          "edits",
+          "measurements",
+          "score",
+          "result_sha256",
+          "duration_ms"
+        ],
+        "title": "ObservationReply",
+        "type": "object"
+      },
+      "ObservationView": {
+        "description": "One place whose activation every trial measures without changing it.",
+        "properties": {
+          "anchor": {
+            "title": "Anchor",
+            "type": "string"
+          },
+          "anchor_label": {
+            "title": "Anchor Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "projected": {
+            "title": "Projected",
+            "type": "boolean"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "site",
+          "anchor",
+          "anchor_label",
+          "projected"
+        ],
+        "title": "ObservationView",
+        "type": "object"
+      },
+      "OpenSessionRequest": {
+        "description": "Start playing with an experiment on one worker.",
+        "properties": {
+          "experiment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Digest"
+          },
+          "graph": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "worker": {
+            "title": "Worker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker"
+        ],
+        "title": "OpenSessionRequest",
+        "type": "object"
+      },
+      "Outcome": {
+        "additionalProperties": false,
+        "description": "A set of exact continuations whose scores are pooled with log-sum-exp.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "items": {
+                "exclusiveMaximum": 4294967296.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "members"
+        ],
+        "title": "Outcome",
+        "type": "object"
+      },
+      "ParameterSetting": {
+        "additionalProperties": false,
+        "description": "One control's value and the sites it touches in this trial.",
+        "properties": {
+          "sites": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Sites",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "sites"
+        ],
+        "title": "ParameterSetting",
+        "type": "object"
+      },
+      "ParameterSummary": {
+        "description": "One control as people see it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "site_mode": {
+            "title": "Site Mode",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "operation",
+          "minimum",
+          "maximum",
+          "values",
+          "sites",
+          "site_mode"
+        ],
+        "title": "ParameterSummary",
+        "type": "object"
+      },
+      "ParameterView": {
+        "description": "One control, with the sites and range it allows.",
+        "properties": {
+          "anchor": {
+            "title": "Anchor",
+            "type": "string"
+          },
+          "anchor_label": {
+            "title": "Anchor Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "operation": {
+            "title": "Operation",
+            "type": "string"
+          },
+          "site_mode": {
+            "title": "Site Mode",
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "source_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Place"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "operation",
+          "anchor",
+          "anchor_label",
+          "sites",
+          "site_mode",
+          "minimum",
+          "maximum",
+          "values"
+        ],
+        "title": "ParameterView",
+        "type": "object"
+      },
+      "PenaltyTerm": {
+        "additionalProperties": false,
+        "description": "A nonnegative side effect that costs reward.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "quantity": {
+            "enum": [
+              "edit_cost",
+              "edit_norm",
+              "total_drift",
+              "unrelated_drift",
+              "outside_probability"
+            ],
+            "title": "Quantity",
+            "type": "string"
+          },
+          "weight": {
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "quantity",
+          "weight"
+        ],
+        "title": "PenaltyTerm",
+        "type": "object"
+      },
       "PluginStatus": {
         "description": "Availability metadata for the optional Glitchlings integration.",
         "properties": {
@@ -1486,7 +4090,18 @@
               "glitchling",
               "gaggle",
               "corruption",
-              "file"
+              "file",
+              "checkpoint",
+              "cases",
+              "site",
+              "direction",
+              "edit",
+              "outcome",
+              "measurement",
+              "criterion",
+              "objective",
+              "constraint",
+              "experiment"
             ],
             "title": "Type",
             "type": "string"
@@ -1517,6 +4132,481 @@
           }
         },
         "title": "Position",
+        "type": "object"
+      },
+      "Readout": {
+        "additionalProperties": false,
+        "description": "Where next-token scores are read and how they are grouped.",
+        "properties": {
+          "anchor": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "score_space": {
+            "enum": [
+              "logit",
+              "log_probability"
+            ],
+            "title": "Score Space",
+            "type": "string"
+          },
+          "top_tokens": {
+            "default": 8,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Top Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "anchor",
+          "score_space"
+        ],
+        "title": "Readout",
+        "type": "object"
+      },
+      "Receipt": {
+        "additionalProperties": false,
+        "description": "The committed outcome of one attempt at one trial.",
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "duration_ms": {
+            "default": 0,
+            "title": "Duration Ms",
+            "type": "number"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/AppliedEdit"
+            },
+            "title": "Edits",
+            "type": "array"
+          },
+          "environment": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Environment",
+            "type": "object"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceReference"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "experiment_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "format_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "identity_version": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rules the array digests follow. Absent means 1, which hashed -0.0 as it was. Under 2, every -0.0 becomes +0.0 before an array is hashed or stored.",
+            "title": "Identity Version"
+          },
+          "measurement_key": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Measurement Key",
+            "type": "string"
+          },
+          "measurements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measurements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Result Sha256",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "failed",
+              "unscorable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/Trial"
+          },
+          "trial_key": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Trial Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "experiment_digest",
+          "trial_key",
+          "measurement_key",
+          "attempt_id",
+          "trial",
+          "status",
+          "simulated",
+          "result_sha256"
+        ],
+        "title": "Receipt",
+        "type": "object"
+      },
+      "ReceiptResponse": {
+        "description": "One trial in full.",
+        "properties": {
+          "collected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Collected",
+            "type": "array"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Receipt"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ScoreVerdict"
+          }
+        },
+        "required": [
+          "receipt",
+          "verdict",
+          "conflicts",
+          "collected"
+        ],
+        "title": "ReceiptResponse",
+        "type": "object"
+      },
+      "Relation": {
+        "additionalProperties": false,
+        "description": "A weighted edge saying what score(a) − score(b) should become.",
+        "properties": {
+          "a": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "A",
+            "type": "string"
+          },
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "b": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "B",
+            "type": "string"
+          },
+          "goal": {
+            "enum": [
+              "match_source",
+              "reach",
+              "shift",
+              "hold"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "weight": {
+            "default": 1,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "goal"
+        ],
+        "title": "Relation",
+        "type": "object"
+      },
+      "RelationScore": {
+        "additionalProperties": false,
+        "description": "One comparison edge with its actual and wanted gap.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "gap_after": {
+            "title": "Gap After",
+            "type": "number"
+          },
+          "gap_before": {
+            "title": "Gap Before",
+            "type": "number"
+          },
+          "gap_target": {
+            "title": "Gap Target",
+            "type": "number"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "goal",
+          "weight",
+          "gap_before",
+          "gap_after",
+          "gap_target"
+        ],
+        "title": "RelationScore",
+        "type": "object"
+      },
+      "RelationView": {
+        "description": "One comparison the objective makes.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "term",
+          "a",
+          "b",
+          "goal",
+          "amount",
+          "weight",
+          "sentence"
+        ],
+        "title": "RelationView",
+        "type": "object"
+      },
+      "ReplayCheck": {
+        "description": "One recorded step compared with the same action done again.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "identical": {
+            "title": "Identical",
+            "type": "boolean"
+          },
+          "largest_difference": {
+            "title": "Largest Difference",
+            "type": "number"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "step",
+          "identical",
+          "largest_difference"
+        ],
+        "title": "ReplayCheck",
+        "type": "object"
+      },
+      "ReplayResponse": {
+        "description": "A recorded session done again.",
+        "properties": {
+          "identical": {
+            "title": "Identical",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayCheck"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "steps",
+          "identical"
+        ],
+        "title": "ReplayResponse",
+        "type": "object"
+      },
+      "RunComparison": {
+        "description": "Two runs side by side.",
+        "properties": {
+          "ambiguous": {
+            "default": 0,
+            "title": "Ambiguous",
+            "type": "integer"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/AspectDifference"
+            },
+            "title": "Differences",
+            "type": "array"
+          },
+          "largest_difference": {
+            "title": "Largest Difference",
+            "type": "number"
+          },
+          "left": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "matched": {
+            "items": {
+              "$ref": "#/components/schemas/MatchedTrial"
+            },
+            "title": "Matched",
+            "type": "array"
+          },
+          "remarks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Remarks",
+            "type": "array"
+          },
+          "right": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "same_experiment": {
+            "title": "Same Experiment",
+            "type": "boolean"
+          },
+          "same_question": {
+            "title": "Same Question",
+            "type": "boolean"
+          },
+          "unmatched_left": {
+            "title": "Unmatched Left",
+            "type": "integer"
+          },
+          "unmatched_right": {
+            "title": "Unmatched Right",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left",
+          "right",
+          "same_experiment",
+          "same_question",
+          "differences",
+          "matched",
+          "unmatched_left",
+          "unmatched_right",
+          "largest_difference",
+          "remarks"
+        ],
+        "title": "RunComparison",
         "type": "object"
       },
       "RunCompletedEvent": {
@@ -1656,6 +4746,36 @@
             "$ref": "#/components/schemas/RunFailedEvent"
           }
         ]
+      },
+      "RunEventRecord": {
+        "description": "One line of a run's history.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "at",
+          "type",
+          "detail"
+        ],
+        "title": "RunEventRecord",
+        "type": "object"
       },
       "RunFailedEvent": {
         "description": "Terminal failed event containing the ordinary structured error detail.",
@@ -1930,6 +5050,63 @@
         "title": "RunResponse",
         "type": "object"
       },
+      "RunResults": {
+        "description": "Everything the results view needs.",
+        "properties": {
+          "baselines": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Baseline"
+            },
+            "title": "Baselines",
+            "type": "object"
+          },
+          "controls": {
+            "items": {
+              "$ref": "#/components/schemas/ControlCheck"
+            },
+            "title": "Controls",
+            "type": "array"
+          },
+          "experiment": {
+            "$ref": "#/components/schemas/ExperimentView"
+          },
+          "remarks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Remarks",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TrialRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingSummary"
+            },
+            "title": "Settings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run",
+          "experiment",
+          "rows",
+          "baselines",
+          "controls",
+          "settings",
+          "remarks"
+        ],
+        "title": "RunResults",
+        "type": "object"
+      },
       "RunScope": {
         "description": "Requested portion of a submitted graph to execute.",
         "properties": {
@@ -1999,6 +5176,137 @@
         "description": "Discriminated protocol-v1 event union used by the NDJSON stream.",
         "title": "RunStreamEvent"
       },
+      "RunSummary": {
+        "description": "One run as shown in a list.",
+        "properties": {
+          "committed": {
+            "title": "Committed",
+            "type": "integer"
+          },
+          "conflicts": {
+            "title": "Conflicts",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "disputed": {
+            "default": 0,
+            "title": "Disputed",
+            "type": "integer"
+          },
+          "evidence_bytes": {
+            "default": 0,
+            "title": "Evidence Bytes",
+            "type": "integer"
+          },
+          "evidence_missing": {
+            "default": 0,
+            "title": "Evidence Missing",
+            "type": "integer"
+          },
+          "experiment_digest": {
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "has_graph": {
+            "title": "Has Graph",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_digest": {
+            "title": "Question Digest",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "stopping",
+              "completed",
+              "interrupted",
+              "stopped",
+              "over_evidence_limit",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trials": {
+            "title": "Trials",
+            "type": "integer"
+          },
+          "unscorable": {
+            "default": 0,
+            "title": "Unscorable",
+            "type": "integer"
+          },
+          "worker": {
+            "title": "Worker",
+            "type": "string"
+          },
+          "worker_label": {
+            "title": "Worker Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_digest",
+          "question_digest",
+          "title",
+          "question",
+          "worker",
+          "worker_label",
+          "status",
+          "simulated",
+          "created_at",
+          "finished_at",
+          "trials",
+          "committed",
+          "failed",
+          "conflicts",
+          "message",
+          "has_graph"
+        ],
+        "title": "RunSummary",
+        "type": "object"
+      },
       "SaveWorkflowResponse": {
         "description": "A saved workflow and every catalog definition derived from it.",
         "properties": {
@@ -2018,6 +5326,1062 @@
           "definitions"
         ],
         "title": "SaveWorkflowResponse",
+        "type": "object"
+      },
+      "ScoreCard": {
+        "additionalProperties": false,
+        "description": "Reward with every component that produced it.",
+        "properties": {
+          "admissible": {
+            "title": "Admissible",
+            "type": "boolean"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/ConstraintResult"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
+          }
+        },
+        "required": [
+          "reward",
+          "components",
+          "constraints",
+          "admissible"
+        ],
+        "title": "ScoreCard",
+        "type": "object"
+      },
+      "ScoreComponent": {
+        "additionalProperties": false,
+        "description": "One inspectable contribution to reward.",
+        "properties": {
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "distance_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance After"
+          },
+          "distance_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Before"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "distance",
+              "penalty"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationScore"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "weight",
+          "value",
+          "contribution"
+        ],
+        "title": "ScoreComponent",
+        "type": "object"
+      },
+      "ScoreSet": {
+        "additionalProperties": false,
+        "description": "Raw group scores from one forward computation.",
+        "properties": {
+          "distribution_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Distribution Sha256",
+            "type": "string"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "outside_probability": {
+            "title": "Outside Probability",
+            "type": "number"
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Probabilities",
+            "type": "object"
+          }
+        },
+        "required": [
+          "outcomes",
+          "probabilities",
+          "outside_probability",
+          "distribution_sha256"
+        ],
+        "title": "ScoreSet",
+        "type": "object"
+      },
+      "ScoreVerdict": {
+        "description": "What a worker claimed, what its measurements support, and whether they agree.",
+        "properties": {
+          "admissible": {
+            "default": false,
+            "title": "Admissible",
+            "type": "boolean"
+          },
+          "claimed_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Reward"
+          },
+          "measurements_sound": {
+            "default": true,
+            "description": "False when the measurements themselves are in doubt, not only the reward.",
+            "title": "Measurements Sound",
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "recomputed_reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recomputed Reward"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reward decisions may use. Absent unless verified.",
+            "title": "Reward"
+          },
+          "status": {
+            "description": "Unverified means there was not enough evidence to check, in either direction.",
+            "enum": [
+              "verified",
+              "disputed",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ScoreVerdict",
+        "type": "object"
+      },
+      "SearchRequest": {
+        "description": "Let a simple search choose the actions instead of a person.",
+        "properties": {
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "method": {
+            "default": "climb",
+            "enum": [
+              "random",
+              "climb"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "seed": {
+            "default": 151,
+            "exclusiveMaximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "steps": {
+            "default": 24,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "case",
+          "settings"
+        ],
+        "title": "SearchRequest",
+        "type": "object"
+      },
+      "SessionResponse": {
+        "description": "A live session, its experiment and its recorded steps.",
+        "properties": {
+          "experiment": {
+            "$ref": "#/components/schemas/ExperimentView"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionSummary"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepRecord"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session",
+          "experiment",
+          "steps"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
+      "SessionSummary": {
+        "description": "One live session as shown in a list.",
+        "properties": {
+          "experiment_digest": {
+            "title": "Experiment Digest",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "play",
+              "evaluate"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "opened_at": {
+            "title": "Opened At",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "question_digest": {
+            "title": "Question Digest",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "worker": {
+            "title": "Worker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "experiment_digest",
+          "question_digest",
+          "title",
+          "worker",
+          "mode",
+          "simulated",
+          "opened_at",
+          "parent",
+          "steps"
+        ],
+        "title": "SessionSummary",
+        "type": "object"
+      },
+      "SettingSummary": {
+        "description": "One setting averaged over every case it was tried on.",
+        "properties": {
+          "admissible": {
+            "title": "Admissible",
+            "type": "boolean"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "highest_reward": {
+            "title": "Highest Reward",
+            "type": "number"
+          },
+          "left_out": {
+            "default": 0,
+            "description": "Cases with no verified reward here.",
+            "title": "Left Out",
+            "type": "integer"
+          },
+          "lowest_reward": {
+            "title": "Lowest Reward",
+            "type": "number"
+          },
+          "mean_reward": {
+            "title": "Mean Reward",
+            "type": "number"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "trials": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Trials",
+            "type": "array"
+          }
+        },
+        "required": [
+          "settings",
+          "cases",
+          "mean_reward",
+          "lowest_reward",
+          "highest_reward",
+          "admissible",
+          "trials"
+        ],
+        "title": "SettingSummary",
+        "type": "object"
+      },
+      "Site": {
+        "additionalProperties": false,
+        "description": "One point in the computation. Layers count from zero and passes from one.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "layer_index": {
+            "minimum": 0.0,
+            "title": "Layer Index",
+            "type": "integer"
+          },
+          "pass_number": {
+            "minimum": 1.0,
+            "title": "Pass Number",
+            "type": "integer"
+          },
+          "point": {
+            "title": "Point",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "layer_index",
+          "pass_number",
+          "point"
+        ],
+        "title": "Site",
+        "type": "object"
+      },
+      "SiteMovement": {
+        "additionalProperties": false,
+        "description": "How far an observed site moved from its untouched state.",
+        "properties": {
+          "displacement_norm": {
+            "title": "Displacement Norm",
+            "type": "number"
+          },
+          "norm_after": {
+            "title": "Norm After",
+            "type": "number"
+          },
+          "norm_before": {
+            "title": "Norm Before",
+            "type": "number"
+          },
+          "projection_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection After"
+          },
+          "projection_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection Before"
+          }
+        },
+        "required": [
+          "norm_before",
+          "norm_after",
+          "displacement_norm"
+        ],
+        "title": "SiteMovement",
+        "type": "object"
+      },
+      "SiteSupport": {
+        "additionalProperties": false,
+        "description": "Which passes and points of one layer can be read and edited.",
+        "properties": {
+          "layer_index": {
+            "minimum": 0.0,
+            "title": "Layer Index",
+            "type": "integer"
+          },
+          "passes": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Passes",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "positions": {
+            "default": "any",
+            "enum": [
+              "any",
+              "last_input_token"
+            ],
+            "title": "Positions",
+            "type": "string"
+          }
+        },
+        "required": [
+          "layer_index",
+          "passes",
+          "points"
+        ],
+        "title": "SiteSupport",
+        "type": "object"
+      },
+      "SiteView": {
+        "description": "One place in the model.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer_index": {
+            "title": "Layer Index",
+            "type": "integer"
+          },
+          "pass_number": {
+            "title": "Pass Number",
+            "type": "integer"
+          },
+          "point": {
+            "title": "Point",
+            "type": "string"
+          },
+          "point_label": {
+            "title": "Point Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "layer_index",
+          "pass_number",
+          "point",
+          "point_label"
+        ],
+        "title": "SiteView",
+        "type": "object"
+      },
+      "StartExperimentRunRequest": {
+        "description": "Run an experiment on one worker.",
+        "properties": {
+          "experiment_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment Digest"
+          },
+          "graph": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "worker": {
+            "title": "Worker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker"
+        ],
+        "title": "StartExperimentRunRequest",
+        "type": "object"
+      },
+      "StepRecord": {
+        "description": "One recorded action, who chose it, and what came back.",
+        "properties": {
+          "action": {
+            "additionalProperties": true,
+            "title": "Action",
+            "type": "object"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationReply"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "at",
+          "actor",
+          "action"
+        ],
+        "title": "StepRecord",
+        "type": "object"
+      },
+      "StepRequest": {
+        "description": "One action.",
+        "properties": {
+          "actor": {
+            "default": "person",
+            "maxLength": 80,
+            "pattern": "^[\\w:.\\- ]+$",
+            "title": "Actor",
+            "type": "string"
+          },
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "condition": {
+            "default": "edit",
+            "enum": [
+              "edit",
+              "random_direction"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "exclusiveMaximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "case"
+        ],
+        "title": "StepRequest",
+        "type": "object"
+      },
+      "Strategy": {
+        "additionalProperties": false,
+        "description": "How settings were chosen. Changing this leaves the scientific question alone.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "grid",
+              "one_at_a_time",
+              "random"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "samples": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "exclusiveMaximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "values": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_-]{0,63}$": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              }
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Strategy",
+        "type": "object"
+      },
+      "TokenMovement": {
+        "additionalProperties": false,
+        "description": "One next token before and after the edit.",
+        "properties": {
+          "probability_after": {
+            "title": "Probability After",
+            "type": "number"
+          },
+          "probability_before": {
+            "title": "Probability Before",
+            "type": "number"
+          },
+          "score_after": {
+            "title": "Score After",
+            "type": "number"
+          },
+          "score_before": {
+            "title": "Score Before",
+            "type": "number"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "token_id": {
+            "title": "Token Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token_id",
+          "text",
+          "score_before",
+          "score_after",
+          "probability_before",
+          "probability_after"
+        ],
+        "title": "TokenMovement",
+        "type": "object"
+      },
+      "Trial": {
+        "additionalProperties": false,
+        "description": "One logical trial. Its key is derived from the experiment digest and this record.",
+        "properties": {
+          "case": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Case",
+            "type": "string"
+          },
+          "condition": {
+            "enum": [
+              "untouched",
+              "self_patch",
+              "edit",
+              "random_direction"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "draw": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Draw",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "pair": {
+            "default": "",
+            "title": "Pair",
+            "type": "string"
+          },
+          "seed": {
+            "default": 0,
+            "exclusiveMaximum": 9007199254740992.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "settings": {
+            "patternProperties": {
+              "^[a-z][a-z0-9_-]{0,63}$": {
+                "$ref": "#/components/schemas/ParameterSetting"
+              }
+            },
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "index",
+          "case",
+          "condition"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
+      "TrialRow": {
+        "description": "One trial, compact enough to list thousands.",
+        "properties": {
+          "admissible": {
+            "default": true,
+            "title": "Admissible",
+            "type": "boolean"
+          },
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "contributions": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Contributions",
+            "type": "object"
+          },
+          "draw": {
+            "title": "Draw",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "observations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SiteMovement"
+            },
+            "title": "Observations",
+            "type": "object"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "pair": {
+            "title": "Pair",
+            "type": "string"
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Probabilities",
+            "type": "object"
+          },
+          "quantities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Quantities",
+            "type": "object"
+          },
+          "reward": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only when it was verified.",
+            "title": "Reward"
+          },
+          "seed": {
+            "default": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterSetting"
+            },
+            "title": "Settings",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "failed",
+              "unscorable",
+              "waiting"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "key",
+          "case",
+          "condition",
+          "pair",
+          "draw",
+          "settings",
+          "status"
+        ],
+        "title": "TrialRow",
+        "type": "object"
+      },
+      "TrialScores": {
+        "description": "Where one trial's group scores came from.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupScore"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "score_space": {
+            "title": "Score Space",
+            "type": "string"
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the raw scores cannot be shown, when they cannot.",
+            "title": "Unavailable"
+          }
+        },
+        "required": [
+          "score_space",
+          "groups"
+        ],
+        "title": "TrialScores",
         "type": "object"
       },
       "ValidationError": {
@@ -2109,6 +6473,43 @@
         "title": "ValidationIssue",
         "type": "object"
       },
+      "VectorDirection": {
+        "additionalProperties": false,
+        "description": "An explicit vector stored as a numerical asset.",
+        "properties": {
+          "asset": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Asset",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "vector",
+            "default": "vector",
+            "title": "Kind",
+            "type": "string"
+          },
+          "normalize": {
+            "default": "none",
+            "enum": [
+              "none",
+              "unit"
+            ],
+            "title": "Normalize",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "asset"
+        ],
+        "title": "VectorDirection",
+        "type": "object"
+      },
       "WireBundlePresentation": {
         "description": "A visual-only pair of cable ties clamping graph edges together.\n\nWires may pass through any number of tie pairs; the ties only pin where\nthe clamped run sits on the canvas, never the wires' full lengths.",
         "properties": {
@@ -2180,6 +6581,244 @@
           "edge_id"
         ],
         "title": "WirePresentation",
+        "type": "object"
+      },
+      "WordScore": {
+        "description": "One word in a group, with the raw score of its first token.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "token_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Token Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "token_ids",
+          "before",
+          "after"
+        ],
+        "title": "WordScore",
+        "type": "object"
+      },
+      "WorkerDescription": {
+        "additionalProperties": false,
+        "description": "Identity, operations, models and limits of one worker.",
+        "properties": {
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "isolation": {
+            "title": "Isolation",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/WorkerLimits"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelDescriptor"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "numerics": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Numerics",
+            "type": "object"
+          },
+          "operations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "protocol_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Protocol Version",
+            "type": "integer"
+          },
+          "runtime": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Runtime",
+            "type": "object"
+          },
+          "runtime_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Runtime Digest",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "worker_id": {
+            "title": "Worker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker_id",
+          "label",
+          "simulated",
+          "device",
+          "runtime",
+          "runtime_digest",
+          "numerics",
+          "isolation",
+          "operations",
+          "models",
+          "limits"
+        ],
+        "title": "WorkerDescription",
+        "type": "object"
+      },
+      "WorkerEligibility": {
+        "description": "Whether one configured worker can run the experiment, and why not.",
+        "properties": {
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "device",
+          "simulated",
+          "eligible"
+        ],
+        "title": "WorkerEligibility",
+        "type": "object"
+      },
+      "WorkerLimits": {
+        "additionalProperties": false,
+        "description": "Ceilings the worker applies to every request.",
+        "properties": {
+          "max_bundle_bytes": {
+            "title": "Max Bundle Bytes",
+            "type": "integer"
+          },
+          "max_sessions": {
+            "title": "Max Sessions",
+            "type": "integer"
+          },
+          "max_trials_per_execute": {
+            "title": "Max Trials Per Execute",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_trials_per_execute",
+          "max_bundle_bytes",
+          "max_sessions"
+        ],
+        "title": "WorkerLimits",
+        "type": "object"
+      },
+      "WorkerListResponse": {
+        "description": "Every configured worker.",
+        "properties": {
+          "workers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerStatus"
+            },
+            "title": "Workers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "workers"
+        ],
+        "title": "WorkerListResponse",
+        "type": "object"
+      },
+      "WorkerStatus": {
+        "description": "One configured worker and whether it answers.",
+        "properties": {
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          },
+          "worker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkerDescription"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "reachable"
+        ],
+        "title": "WorkerStatus",
         "type": "object"
       },
       "WorkflowDraft": {
@@ -2278,7 +6917,18 @@
               "glitchling",
               "gaggle",
               "corruption",
-              "file"
+              "file",
+              "checkpoint",
+              "cases",
+              "site",
+              "direction",
+              "edit",
+              "outcome",
+              "measurement",
+              "criterion",
+              "objective",
+              "constraint",
+              "experiment"
             ],
             "title": "Type",
             "type": "string"
@@ -2357,7 +7007,18 @@
               "glitchling",
               "gaggle",
               "corruption",
-              "file"
+              "file",
+              "checkpoint",
+              "cases",
+              "site",
+              "direction",
+              "edit",
+              "outcome",
+              "measurement",
+              "criterion",
+              "objective",
+              "constraint",
+              "experiment"
             ],
             "title": "Type",
             "type": "string"
@@ -2479,6 +7140,1019 @@
           }
         },
         "summary": "Catalog"
+      }
+    },
+    "/api/experiments/bundles/{digest}/archive": {
+      "get": {
+        "description": "Download the exact payload a worker receives.",
+        "operationId": "download_bundle_api_experiments_bundles__digest__archive_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "title": "Digest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Bundle",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/compare": {
+      "get": {
+        "description": "Say how two runs differ.",
+        "operationId": "compare_api_experiments_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "left",
+            "required": true,
+            "schema": {
+              "title": "Left",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "right",
+            "required": true,
+            "schema": {
+              "title": "Right",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/compile": {
+      "post": {
+        "description": "Compile and store an experiment, returning what its payload contains.",
+        "operationId": "compile_graph_api_experiments_compile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompiledExperimentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compile Graph",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/evaluate": {
+      "post": {
+        "description": "Open the held-out cases for one frozen setting.",
+        "operationId": "evaluate_api_experiments_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Evaluate",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/evidence/{digest}": {
+      "get": {
+        "description": "Return one collected array. Arrays are never sent unless asked for.",
+        "operationId": "get_evidence_api_experiments_evidence__digest__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "title": "Digest",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evidence",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/import": {
+      "post": {
+        "description": "Add an exported payload or run. The body is the zip itself.",
+        "operationId": "import_archive_api_experiments_import_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Import Archive",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/inspect": {
+      "post": {
+        "description": "Check a graph as it is being drawn. Nothing here runs a trial or calls a service.",
+        "operationId": "inspect_api_experiments_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs": {
+      "get": {
+        "description": "List recent runs and live sessions.",
+        "operationId": "list_runs_api_experiments_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "experiments"
+        ]
+      },
+      "post": {
+        "description": "Compile if needed, then start the run in the background.",
+        "operationId": "start_run_api_experiments_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartExperimentRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Run",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}": {
+      "get": {
+        "description": "Return a run's progress.",
+        "operationId": "get_run_api_experiments_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Run",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/archive": {
+      "get": {
+        "description": "Download a run with its payload, results, evidence and a readable report.",
+        "operationId": "download_run_api_experiments_runs__run_id__archive_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Run",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/history": {
+      "get": {
+        "description": "Return a run's events and the graph that produced it.",
+        "operationId": "get_history_api_experiments_runs__run_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get History",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/results": {
+      "get": {
+        "description": "Read everything a run has produced so far.",
+        "operationId": "get_results_api_experiments_runs__run_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Results",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/resume": {
+      "post": {
+        "description": "Continue with the trials that have no result.",
+        "operationId": "resume_run_api_experiments_runs__run_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume Run",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/stop": {
+      "post": {
+        "description": "Stop after the trial in progress.",
+        "operationId": "stop_run_api_experiments_runs__run_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Run",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/trials/{index}": {
+      "get": {
+        "description": "Return one trial's full receipt.",
+        "operationId": "get_receipt_api_experiments_runs__run_id__trials__index__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Receipt",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/runs/{run_id}/trials/{index}/scores": {
+      "get": {
+        "description": "Trace one trial's group scores back to the raw scores of their words.",
+        "operationId": "get_trial_scores_api_experiments_runs__run_id__trials__index__scores_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "title": "Index",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialScores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trial Scores",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/sessions": {
+      "post": {
+        "description": "Keep an experiment resident on a worker and start playing.",
+        "operationId": "open_session_api_experiments_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Session",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/sessions/{session_id}": {
+      "get": {
+        "description": "Return a session and everything done in it.",
+        "operationId": "get_session_api_experiments_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/sessions/{session_id}/replay": {
+      "post": {
+        "description": "Do a recorded session again and check that the results are the same.",
+        "operationId": "replay_api_experiments_sessions__session_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replay",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/sessions/{session_id}/search": {
+      "post": {
+        "description": "Let a simple search act, streaming each step as it happens.",
+        "operationId": "search_api_experiments_sessions__session_id__search_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepRecord"
+                }
+              }
+            },
+            "description": "One recorded step per line."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/sessions/{session_id}/steps": {
+      "post": {
+        "description": "Apply one action. The browser and any other controller use this same endpoint.",
+        "operationId": "take_step_api_experiments_sessions__session_id__steps_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Step",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/experiments/workers": {
+      "get": {
+        "description": "Describe every configured worker.",
+        "operationId": "list_workers_api_experiments_workers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Workers",
+        "tags": [
+          "experiments"
+        ]
+      }
+    },
+    "/api/graph-files": {
+      "post": {
+        "description": "Check a graph file and return it ready to edit. Nothing is saved.",
+        "operationId": "read_graph_file_api_graph_files_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Graph File"
       }
     },
     "/api/graph-templates": {

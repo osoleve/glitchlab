@@ -37,6 +37,7 @@ def _field(
     placeholder: str = "",
     value_type: str | None = None,
     inline: bool = False,
+    when: dict[str, list[Any]] | None = None,
 ) -> dict[str, Any]:
     if value_type is None:
         value_type = {
@@ -45,7 +46,7 @@ def _field(
             "number": "number",
             "number_optional": "number",
         }.get(control, "text")
-    return {
+    field = {
         "name": name,
         "label": label or name.replace("_", " ").title(),
         "control": control,
@@ -56,6 +57,13 @@ def _field(
         "placeholder": placeholder,
         "inline": inline,
     }
+    if when is not None:
+        field["when"] = when
+    return field
+
+
+def _options(**labels: str) -> list[dict[str, Any]]:
+    return [{"label": label, "value": value} for value, label in labels.items()]
 
 
 def _completion_fields(*, include_boundary_trim: bool = False) -> list[dict[str, Any]]:
@@ -589,12 +597,466 @@ NODE_DEFINITIONS: list[dict[str, Any]] = [
 ]
 
 
-def get_catalog(glitchling_options: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    """Return an isolated catalog copy with live Glitchlings choices."""
+QUANTITY_OPTIONS = _options(
+    unrelated_drift="Change in unrelated words (nats)",
+    total_drift="Change in the whole prediction (nats)",
+    edit_norm="Size of the edit",
+    edit_cost="Squared size of the edit",
+    outside_probability="Probability outside every word group",
+)
+NORMALIZE_FIELD = _field(
+    "normalize",
+    "select",
+    "none",
+    label="Length",
+    options=_options(none="As measured", unit="Scale to length 1"),
+)
+
+EXPERIMENT_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "kind": "checkpoint",
+        "label": "Model under study",
+        "category": "Experiment",
+        "description": "The exact model and tokenizer an experiment looks inside.",
+        "inputs": [],
+        "outputs": [_port("checkpoint", "checkpoint", label="Model")],
+        "fields": [
+            _field(
+                "model",
+                "select",
+                "toy-recurrent-1",
+                options=[{"label": "Toy recurrent network", "value": "toy-recurrent-1"}],
+                inline=True,
+            )
+        ],
+        "face": "checkpoint",
+    },
+    {
+        "kind": "freeze_cases",
+        "label": "Cases",
+        "category": "Experiment",
+        "description": (
+            "The inputs to test. Wire text or a collection into Target, and optionally a "
+            "Source to borrow activations from."
+        ),
+        "inputs": [
+            _port("checkpoint", "checkpoint", label="Model"),
+            _port("target", "any", label="Target (gets edited)"),
+            _port("source", "any", required=False, label="Source (donates)"),
+        ],
+        "outputs": [_port("cases", "cases")],
+        "fields": [
+            _field(
+                "split",
+                "select",
+                "search",
+                label="Use for",
+                help_text=(
+                    "Held-out cases stay sealed during runs and play, so they can test a "
+                    "setting that was chosen without them."
+                ),
+                options=_options(search="Searching", held_out="Held-out test"),
+                inline=True,
+            ),
+            _field(
+                "family",
+                "text",
+                "",
+                help_text="A name for cases that belong together, such as one sentence frame.",
+            ),
+        ],
+        "face": "cases",
+    },
+    {
+        "kind": "activation_site",
+        "label": "Activation site",
+        "category": "Experiment",
+        "description": "Pick a token, and the layers and passes to reach inside the model.",
+        "inputs": [_port("cases", "cases")],
+        "outputs": [_port("site", "site")],
+        "fields": [
+            _field(
+                "token",
+                "select",
+                "match",
+                options=_options(
+                    match="Find a word", last="Last token", index="Count from the start"
+                ),
+            ),
+            _field(
+                "match",
+                "text",
+                "",
+                label="Word",
+                help_text="Found separately in the target and the source.",
+                placeholder="bass",
+                when={"token": ["match"]},
+            ),
+            _field(
+                "occurrence",
+                "select",
+                "last",
+                label="Which one",
+                options=_options(
+                    last="Last", first="First", second="Second", third="Third", fourth="Fourth"
+                ),
+                when={"token": ["match"]},
+            ),
+            _field(
+                "index",
+                "number",
+                0,
+                label="Token number",
+                help_text="Starts at 0. Negative numbers count from the end.",
+                when={"token": ["index"]},
+            ),
+            _field(
+                "visits",
+                "text",
+                "L2P2",
+                label="Layers and passes",
+                value_type="any",
+                help_text=(
+                    "L2P2 is layer 2, pass 2. Ranges such as L2-4P1-3 work, and so does all."
+                ),
+            ),
+            _field(
+                "point",
+                "select",
+                "residual_after_layer",
+                label="Point in the layer",
+                options=[{"label": "After the layer", "value": "residual_after_layer"}],
+            ),
+        ],
+        "face": "site",
+    },
+    {
+        "kind": "edit_activation",
+        "label": "Edit activation",
+        "category": "Experiment",
+        "description": "Change the activation at a site by a bounded strength.",
+        "inputs": [
+            _port("site", "site", label="Site to edit"),
+            _port("source_site", "site", required=False, label="Borrow from another site"),
+            _port("direction", "direction", required=False),
+        ],
+        "outputs": [_port("edit", "edit")],
+        "fields": [
+            _field(
+                "operation",
+                "select",
+                "interpolate",
+                label="Edit",
+                options=_options(
+                    interpolate="Move toward the source",
+                    add_direction="Add a direction",
+                    attenuate="Turn it down",
+                ),
+                inline=True,
+            ),
+            _field(
+                "values",
+                "text",
+                "0, 0.5, 1",
+                label="Strengths to test",
+                value_type="any",
+                help_text="Numbers, or a range such as 0:1:0.25. 0 leaves the state alone.",
+                inline=True,
+            ),
+            _field("minimum", "number", 0, label="Lowest allowed"),
+            _field("maximum", "number", 1, label="Highest allowed"),
+            _field(
+                "site_mode",
+                "select",
+                "each",
+                label="Several sites",
+                options=_options(each="Test each one alone", together="Edit all at once"),
+            ),
+        ],
+        "face": "edit",
+    },
+    {
+        "kind": "contrast_direction",
+        "label": "Contrast direction",
+        "category": "Experiment",
+        "description": (
+            "The average difference between each example's source and target, measured by the "
+            "worker when the experiment runs."
+        ),
+        "inputs": [
+            _port("examples", "cases", label="Example pairs"),
+            _port("site", "site", label="Token to compare"),
+        ],
+        "outputs": [_port("direction", "direction")],
+        "fields": [
+            _field(
+                "measure_at",
+                "select",
+                "edit",
+                label="Measured at",
+                options=_options(
+                    edit="Wherever it is used", wired="The layer and pass wired in"
+                ),
+            ),
+            deepcopy(NORMALIZE_FIELD),
+        ],
+    },
+    {
+        "kind": "direction_vector",
+        "label": "Direction from numbers",
+        "category": "Experiment",
+        "description": "A direction you already have, one number per activation dimension.",
+        "inputs": [_port("checkpoint", "checkpoint", label="Model")],
+        "outputs": [_port("direction", "direction")],
+        "fields": [
+            _field(
+                "vector",
+                "textarea",
+                "",
+                label="Numbers",
+                value_type="any",
+                placeholder="0.1, -0.2, …",
+            ),
+            deepcopy(NORMALIZE_FIELD),
+        ],
+    },
+    {
+        "kind": "outcome_group",
+        "label": "Word group",
+        "category": "Experiment",
+        "description": "Next words that count as the same answer. Their probabilities add up.",
+        "inputs": [_port("checkpoint", "checkpoint", label="Model")],
+        "outputs": [_port("outcome", "outcome", label="Words")],
+        "fields": [
+            _field(
+                "words",
+                "textarea",
+                "guitar\ndrums",
+                label="Words",
+                value_type="any",
+                help_text="One per line. Spaces inside a line count.",
+            ),
+            _field(
+                "leading_space",
+                "checkbox",
+                True,
+                label="Add a space before each word",
+                help_text="Most models treat “ guitar” and “guitar” as different tokens.",
+            ),
+        ],
+        "face": "words",
+    },
+    {
+        "kind": "observe_activation",
+        "label": "Watch activation",
+        "category": "Experiment",
+        "description": "Record how far a site moves, without editing it.",
+        "inputs": [
+            _port("site", "site"),
+            _port("direction", "direction", required=False, label="Measure along"),
+        ],
+        "outputs": [_port("measurement", "measurement")],
+        "fields": [],
+    },
+    {
+        "kind": "compare_outcomes",
+        "label": "Compare word groups",
+        "category": "Experiment",
+        "description": "Say what the gap score(A) − score(B) should become.",
+        "inputs": [_port("a", "outcome", label="A"), _port("b", "outcome", label="B")],
+        "outputs": [_port("criterion", "criterion", label="Goal")],
+        "fields": [
+            _field(
+                "goal",
+                "select",
+                "match_source",
+                options=_options(
+                    match_source="Match the source's gap",
+                    reach="Reach a set gap",
+                    shift="Shift the gap by",
+                    hold="Keep the gap where it is",
+                ),
+                inline=True,
+            ),
+            _field(
+                "amount",
+                "number",
+                2,
+                label="Gap",
+                help_text="In the model's score units. Positive favors A.",
+                inline=True,
+                when={"goal": ["reach", "shift"]},
+            ),
+            _field(
+                "weight",
+                "number",
+                1,
+                label="Importance",
+                help_text="How much this goal counts against the others.",
+            ),
+        ],
+        "face": "comparison",
+    },
+    {
+        "kind": "penalty",
+        "label": "Side-effect price",
+        "category": "Experiment",
+        "description": "Take reward away for an unwanted side effect.",
+        "inputs": [],
+        "outputs": [_port("criterion", "criterion", label="Price")],
+        "fields": [
+            _field(
+                "quantity",
+                "select",
+                "unrelated_drift",
+                label="Side effect",
+                options=QUANTITY_OPTIONS,
+                inline=True,
+            ),
+            _field("weight", "number", 0.1, label="Price per unit", inline=True),
+        ],
+    },
+    {
+        "kind": "constraint",
+        "label": "Limit",
+        "category": "Experiment",
+        "description": "Rule out settings that go too far, without changing their reward.",
+        "inputs": [],
+        "outputs": [_port("constraint", "constraint", label="Limit")],
+        "fields": [
+            _field(
+                "quantity",
+                "select",
+                "edit_norm",
+                label="Limit on",
+                options=QUANTITY_OPTIONS,
+                inline=True,
+            ),
+            _field("maximum", "number", 2, inline=True),
+        ],
+    },
+    {
+        "kind": "objective",
+        "label": "Objective",
+        "category": "Experiment",
+        "description": (
+            "Combine goals and prices into one reward. Objectives can feed other objectives."
+        ),
+        "inputs": [
+            _port("criteria", "criterion", required=False, multiple=True, label="Goals and prices"),
+            _port("parts", "objective", required=False, multiple=True, label="Other objectives"),
+        ],
+        "outputs": [_port("objective", "objective")],
+        "fields": [
+            _field(
+                "weight",
+                "number",
+                1,
+                label="Importance",
+                help_text="Multiplies everything wired in here.",
+            )
+        ],
+        "face": "objective",
+    },
+    {
+        "kind": "experiment",
+        "label": "Experiment",
+        "category": "Experiment",
+        "description": "Check, run, play with or export everything wired in.",
+        "inputs": [
+            _port("cases", "cases", multiple=True),
+            _port("edits", "edit", required=False, multiple=True),
+            _port("outcomes", "outcome", required=False, multiple=True, label="Word groups"),
+            _port("objective", "objective", required=False),
+            _port("limits", "constraint", required=False, multiple=True),
+            _port("measurements", "measurement", required=False, multiple=True, label="Also watch"),
+        ],
+        "outputs": [_port("experiment", "experiment")],
+        "fields": [
+            _field(
+                "question",
+                "textarea",
+                "",
+                help_text="What you want to find out, kept with every result.",
+                placeholder="Does this layer decide which meaning wins?",
+            ),
+            _field(
+                "strategy",
+                "select",
+                "grid",
+                label="Settings to try",
+                help_text="Changing this keeps the same question.",
+                options=_options(
+                    grid="Every combination",
+                    one_at_a_time="One edit at a time",
+                    random="Random settings",
+                ),
+            ),
+            _field(
+                "samples",
+                "number",
+                20,
+                label="Random settings",
+                when={"strategy": ["random"]},
+            ),
+            _field(
+                "self_patch",
+                "checkbox",
+                True,
+                label="Check that patching alone changes nothing",
+                help_text="Writes each state back onto itself. Any change means a broken setup.",
+            ),
+            _field(
+                "random_draws",
+                "number",
+                0,
+                label="Random pushes to compare with",
+                help_text="Extra trials that show what an arbitrary push does at each setting.",
+            ),
+            _field(
+                "read_at",
+                "select",
+                "last_token",
+                label="Read scores",
+                options=_options(last_token="After the last token", edited_token="At the edit"),
+            ),
+            _field("seed", "number", 151),
+            _field(
+                "retention",
+                "select",
+                "scores",
+                label="Keep",
+                options=_options(
+                    scores="Scores only",
+                    vectors="Scores and edited states",
+                    distributions="Everything, with full predictions",
+                ),
+            ),
+            _field("max_trials", "number", 500, label="Most trials"),
+            _field("max_evidence_mb", "number", 256, label="Most evidence (MB)"),
+        ],
+        "face": "experiment",
+    },
+]
+NODE_DEFINITIONS.extend(EXPERIMENT_DEFINITIONS)
+
+
+def get_catalog(
+    glitchling_options: list[dict[str, Any]] | None = None,
+    experiment_options: dict[tuple[str, str], list[dict[str, Any]]] | None = None,
+) -> list[dict[str, Any]]:
+    """Return an isolated catalog copy with live Glitchlings and experiment choices.
+
+    ``experiment_options`` maps a node kind and field name to what workers offer now.
+    """
 
     catalog = deepcopy(NODE_DEFINITIONS)
     options = glitchling_options or [{"label": "Typogre", "value": "typogre"}]
     for definition in catalog:
+        for field in definition["fields"]:
+            live = (experiment_options or {}).get((definition["kind"], field["name"]))
+            if live:
+                field["options"] = live
         if definition["kind"] != "glitchling":
             continue
         for field in definition["fields"]:

@@ -1,4 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
+import type { ExperimentAction, ExperimentReport, NodeInspection } from "./experiments/types";
 import type { components } from "./generated/api";
 
 type ApiSchemas = components["schemas"];
@@ -37,7 +38,11 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   canvasPreviewStale?: boolean;
   executionScopeRole?: "target" | "required" | "unrelated";
   wireHover?: { direction: "input" | "output"; portName: string };
+  inspection?: NodeInspection;
+  report?: ExperimentReport;
+  onExperimentAction?: (action: ExperimentAction) => void;
   onUpdateField?: (field: string, value: unknown) => void;
+  onUpdateFields?: (changes: Record<string, unknown>) => void;
   onUpdateState?: (state: LoomState) => void;
   onOpenEditor?: () => void;
   onToggleCanvasPreview?: () => void;
@@ -192,6 +197,10 @@ export type GraphDocumentSummary = ApiSchemas["GraphDocumentSummary"];
 export type GraphTemplateSummary = ApiSchemas["GraphTemplateSummary"];
 export type LoadGraphDocumentResponse = Omit<ApiSchemas["LoadGraphDocumentResponse"], "graph"> & {
   graph: GraphDocument;
+};
+export type GraphFileResponse = Omit<ApiSchemas["GraphFileResponse"], "graph" | "definitions"> & {
+  graph: GraphSpec;
+  definitions: NodeDefinition[];
 };
 export type LoadGraphTemplateResponse = Omit<
   ApiSchemas["LoadGraphTemplateResponse"],

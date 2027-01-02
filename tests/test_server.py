@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import httpx
 import pytest
 
 from glitchlab.server import app
+
+EXAMPLES = Path(__file__).parents[1] / "examples"
 
 
 @pytest.mark.asyncio
@@ -355,9 +360,12 @@ async def test_checked_in_graph_templates_are_read_only(
 
     assert listed.status_code == 200
     assert {item["id"] for item in listed.json()["templates"]} == {
+        "lexical-ambiguity-patching",
         "openrouter-huggingface",
         "phased-math-worksheet",
         "prompt-corruption-ab",
+        "steering-a-word-meaning",
+        "two-edits-one-word",
         "two-model-synthesis",
     }
     assert loaded.status_code == 200
@@ -556,3 +564,38 @@ async def test_two_source_nodes_save_as_a_zero_input_workflow(
     assert remaining.json()["workflows"] == []
     trashed = list((tmp_path / ".glitchlab" / "workflows" / ".trash").glob("*/v*.json"))
     assert len(trashed) == 2
+
+
+async def test_a_graph_file_comes_back_checked_and_unsaved(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GLITCHLAB_WORKSPACE", str(tmp_path))
+    graph = json.loads((EXAMPLES / "two-edits-one-word.json").read_text(encoding="utf-8"))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+
+        async def read(content):
+            return await client.post("/api/graph-files", json={"content": content})
+
+        bare, wrapped = await read(graph), await read({"graph": graph, "revision": 3})
+        broken = await read({"name": "x", "nodes": [{"id": "a"}], "edges": []})
+        unknown = await read(
+            {"name": "x", "nodes": [{**graph["nodes"][0], "kind": "teleporter"}], "edges": []}
+        )
+        saved = await client.get("/api/graphs")
+
+    assert bare.status_code == 200
+    assert bare.json()["graph"]["nodes"] == wrapped.json()["graph"]["nodes"]
+    assert [node["config"] for node in bare.json()["graph"]["nodes"]] == [
+        node["config"] for node in graph["nodes"]
+    ]
+    assert {"activation_site", "experiment"} <= {
+        item["kind"] for item in bare.json()["definitions"]
+    }
+    assert broken.status_code == unknown.status_code == 422
+    assert "not a graph file" in broken.json()["detail"]["message"]
+    assert "teleporter" in unknown.json()["detail"]["message"]
+    assert saved.json()["graphs"] == []

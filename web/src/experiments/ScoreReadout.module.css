@@ -1,0 +1,277 @@
+.scale h3,
+.goals h3,
+.reward h3,
+.tokens h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.scale header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+}
+
+.scale header ul {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+
+.scale header li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.scale header svg {
+  width: 12px;
+  height: 12px;
+}
+
+.hollow {
+  fill: var(--bench-surface);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.solid {
+  fill: var(--text-soft);
+}
+
+.dot {
+  stroke: var(--bench-surface);
+  stroke-width: 2;
+  transition: cx 130ms ease-out;
+}
+
+.outcome p,
+.goal p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+
+.outcome p b,
+.goal p b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.outcome p span,
+.goal p span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome p strong,
+.goal p strong {
+  color: var(--text);
+}
+
+.outcome p em {
+  margin-left: auto;
+  color: var(--muted);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome svg {
+  display: block;
+}
+
+.grid {
+  stroke: var(--border-soft);
+}
+
+.axis text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.goals {
+  display: grid;
+  gap: 10px;
+}
+
+.goal p {
+  justify-content: space-between;
+}
+
+.track {
+  position: relative;
+  height: 22px;
+  margin: 2px 10px 0;
+  background: linear-gradient(var(--panel-active), var(--panel-active)) center / 100% 2px no-repeat;
+}
+
+.track i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.track .target {
+  width: 0;
+  height: 22px;
+  border-left: 2px dashed var(--text-soft);
+}
+
+.track .start {
+  width: 10px;
+  height: 10px;
+  background: var(--bench-surface);
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.track .now {
+  width: 15px;
+  height: 15px;
+  background: var(--thread-experiment);
+  border: 2px solid var(--bench-surface);
+  border-radius: 50%;
+  transition: left 130ms ease-out;
+}
+
+.reward header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.reward header strong {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.reward ul {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward li p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.reward li b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reward small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  height: 8px;
+  margin: 4px 0 2px;
+  background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat;
+}
+
+.bar i {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  background: var(--blue);
+  border-radius: 0;
+}
+
+.bar i.is-cost {
+  background: var(--red);
+  border-radius: 0;
+}
+
+.limit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.limit.is-broken {
+  color: var(--gold-ink);
+}
+
+.tokens table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tokens th,
+.tokens td {
+  padding: 3px 8px 3px 0;
+  color: var(--text-soft);
+  font-weight: 400;
+  text-align: right;
+}
+
+.tokens thead th {
+  color: var(--muted);
+}
+
+.tokens th:first-child {
+  text-align: left;
+}
+
+.tokens code {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.tokens .pair {
+  width: 34%;
+  padding-right: 0;
+}
+
+.pair i {
+  display: block;
+  height: 4px;
+  min-width: 1px;
+  margin: 2px 0;
+  background: var(--text-soft);
+  border-radius: 0;
+}
+
+.pair i:first-child {
+  background: var(--rule);
+}
+
+.goal-axis {
+  position: relative;
+  height: 16px;
+  margin: -8px 10px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.goal-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}

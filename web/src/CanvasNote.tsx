@@ -6,11 +6,11 @@ import { moduleClassNames as cx } from "./moduleClassNames";
 import type { NoteColor, WorkflowNote } from "./types";
 
 const COLORS: Array<{ name: NoteColor; value: string }> = [
-  { name: "amber", value: "#e2aa5f" },
-  { name: "teal", value: "#5ec5bb" },
-  { name: "violet", value: "#a98bf4" },
-  { name: "rose", value: "#e2768e" },
-  { name: "slate", value: "#8492ad" },
+  { name: "amber", value: "#e6a536" },
+  { name: "teal", value: "#138759" },
+  { name: "violet", value: "#7a55a8" },
+  { name: "rose", value: "#e25c39" },
+  { name: "slate", value: "#6b7d73" },
 ];
 
 export function CanvasNote({ data, selected }: NodeProps<WorkflowNote>) {

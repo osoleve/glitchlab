@@ -3,21 +3,19 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--note-color) 66%, transparent);
-  border-radius: 12px;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--note-color) 14%, transparent), transparent 60%),
-    color-mix(in srgb, var(--note-color) 8%, rgba(18, 16, 21, 0.96));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--note-color) 8%, var(--panel));
   box-shadow:
-    0 14px 30px rgba(7, 6, 9, 0.24),
+    0 14px 30px color-mix(in srgb, var(--border-soft) 24%, transparent),
     inset 0 0 0 1px color-mix(in srgb, var(--note-color) 8%, transparent);
-  color: #f0ebf4;
+  color: var(--text);
 }
 
 .note.is-selected {
   border-color: var(--note-color);
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--note-color) 24%, transparent),
-    0 14px 30px rgba(7, 6, 9, 0.3);
+    0 14px 30px color-mix(in srgb, var(--border-soft) 30%, transparent);
 }
 
 .note-header {
@@ -27,7 +25,7 @@
   gap: 7px;
   padding: 0 8px 0 10px;
   border-bottom: 1px solid color-mix(in srgb, var(--note-color) 28%, transparent);
-  background: color-mix(in srgb, var(--note-color) 11%, rgba(20, 17, 24, 0.9));
+  background: color-mix(in srgb, var(--note-color) 11%, var(--panel));
   cursor: grab;
 }
 
@@ -43,7 +41,7 @@
 .note-header > strong {
   margin-right: auto;
   font: 700 9px / 1 var(--mono);
-  letter-spacing: 0.11em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -59,7 +57,7 @@
   width: 11px;
   height: 11px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   border-radius: 50%;
   background: var(--swatch);
   cursor: pointer;
@@ -67,7 +65,7 @@
 
 .color-button.is-active {
   box-shadow:
-    0 0 0 2px #17141e,
+    0 0 0 2px var(--border-soft),
     0 0 0 3px var(--swatch);
 }
 
@@ -78,16 +76,16 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
-  color: #b6adbd;
+  color: var(--text-soft);
   cursor: pointer;
 }
 
 .remove-button:hover,
 .remove-button:focus-visible {
-  background: rgba(226, 118, 142, 0.14);
-  color: #f09aae;
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red-ink);
   outline: none;
 }
 
@@ -105,7 +103,7 @@
 }
 
 .note-text::placeholder {
-  color: #817889;
+  color: var(--muted);
 }
 
 .note-text:focus {
@@ -115,8 +113,8 @@
 .resize-handle {
   width: 10px !important;
   height: 10px !important;
-  border: 1px solid #17131d !important;
-  border-radius: 3px !important;
+  border: 1px solid var(--border-soft) !important;
+  border-radius: 0 !important;
   background: var(--note-color) !important;
 }
 

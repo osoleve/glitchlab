@@ -16,6 +16,8 @@ belong in reusable saved subgraphs, not in special node kinds.
 
 - `glitchlab/`: FastAPI server, node catalog, typed DAG validation/execution,
   caching, and the Glitchlings adapter.
+- `glitchlab/experiments/`: activation experiments: compiler, payload format,
+  worker protocol, toy model, and results. Start at `docs/experiments/README.md`.
 - `web/`: React, TypeScript, Vite, and React Flow frontend.
 - `tests/`: backend and integration-contract tests.
 - `examples/`: checked-in graph examples.
@@ -30,6 +32,7 @@ Use Python 3.12 because the local Glitchlings native extension targets CPython
 uv sync --python 3.12
 uv run ruff check .
 uv run python scripts/export_openapi.py --check
+uv run python scripts/export_experiment_schemas.py --check
 uv run pytest -q
 
 Set-Location web

@@ -318,7 +318,7 @@ export function WireEdge(props: EdgeProps<WorkflowEdge>) {
   const regularPath =
     props.data?.routing === "bezier" ? getBezierPath(props)[0] : getSmoothStepPath(props)[0];
   const path = geometry?.path ?? regularPath;
-  const color = props.data?.wireColorValue ?? "#8f8796";
+  const color = props.data?.wireColorValue ?? "#6b7d73";
   const owned = resolved.filter((membership) => membership.ownsHandles);
 
   return (

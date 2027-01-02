@@ -34,6 +34,7 @@ import {
   fetchGraphTemplate,
   fetchGraphTemplates,
   fetchWorkflow,
+  readGraphFile,
   runGraphStreaming,
   saveWorkflow,
   updateGraph,
@@ -53,6 +54,9 @@ import {
   type WorkflowMenuState,
 } from "./components/WorkflowDefinitionMenu";
 import { isGraphConnectionValid } from "./connectionValidation";
+import { Bench, type BenchRequest } from "./experiments/Bench";
+import type { ExperimentAction } from "./experiments/types";
+import { useInspection } from "./experiments/useInspection";
 import { frameAggregate } from "./frameActivity";
 import { collapseFrameEdges } from "./frameEdges";
 import { assertWirePresentationPreserved, hydrateGraph, serializeGraph } from "./graph";
@@ -273,7 +277,7 @@ export function GlitchlabWorkbench() {
     applyNoteChanges,
     applyEdgeChanges,
     connect: connectGraph,
-    updateNodeField: updateGraphNodeField,
+    updateNodeFields: updateGraphNodeFields,
     updateNodeState: updateGraphNodeState,
     updateControlPort: updateGraphControlPort,
     removeNodes,
@@ -356,6 +360,7 @@ export function GlitchlabWorkbench() {
   const [graphNotice, setGraphNotice] = useState<string>();
   const [afterHours, setAfterHours] = useState(false);
   const [openLoomNodeId, setOpenLoomNodeId] = useState<string>();
+  const [bench, setBench] = useState<BenchRequest>();
   const [loadingWorkflowId, setLoadingWorkflowId] = useState<string>();
   const [deleteDefinition, setDeleteDefinition] = useState<NodeDefinition>();
   const [deletingWorkflow, setDeletingWorkflow] = useState(false);
@@ -559,6 +564,21 @@ export function GlitchlabWorkbench() {
     const timer = window.setInterval(updateElapsed, 1000);
     return () => window.clearInterval(timer);
   }, [running, setRunElapsed]);
+
+  const experimentKinds = useMemo(
+    () =>
+      new Set(
+        (catalog?.nodes ?? [])
+          .filter((definition) => definition.category === "Experiment")
+          .map((definition) => definition.kind),
+      ),
+    [catalog],
+  );
+  const inspectedGraph = useMemo(
+    () => serializeGraph(graphName, nodes, edges),
+    [edges, graphName, nodes],
+  );
+  const { inspection, error: inspectionError } = useInspection(inspectedGraph, experimentKinds);
 
   const markSemanticDirty = useCallback(() => {
     markSemanticEdit();
@@ -903,10 +923,17 @@ export function GlitchlabWorkbench() {
   };
   const updateNodeField = useCallback(
     (nodeId: string, field: string, value: unknown) => {
-      updateGraphNodeField(nodeId, field, value);
+      updateGraphNodeFields(nodeId, { [field]: value });
       markSemanticDirty();
     },
-    [markSemanticDirty, updateGraphNodeField],
+    [markSemanticDirty, updateGraphNodeFields],
+  );
+  const updateNodeFields = useCallback(
+    (nodeId: string, changes: Record<string, unknown>) => {
+      updateGraphNodeFields(nodeId, changes);
+      markSemanticDirty();
+    },
+    [markSemanticDirty, updateGraphNodeFields],
   );
   const updateLoomState = useCallback(
     (nodeId: string, state: LoomState) => {
@@ -1405,6 +1432,41 @@ export function GlitchlabWorkbench() {
     } finally {
       setLoadingDocumentId(undefined);
     }
+  };
+
+  const openGraphFile = async (file: File) => {
+    setLoadingDocumentId("file");
+    setGraphLibraryError(undefined);
+    try {
+      const opened = await readGraphFile(file);
+      openHydratedDraft(opened.graph, opened.definitions);
+    } catch (error) {
+      setGraphLibraryError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setLoadingDocumentId(undefined);
+    }
+  };
+
+  const downloadGraph = () => {
+    const graph = serializeGraph(
+      graphName,
+      nodes,
+      edges,
+      frames,
+      edgeRouting,
+      wires,
+      wireBundles,
+      notes,
+    );
+    const url = URL.createObjectURL(
+      new Blob([`${JSON.stringify(graph, null, 2)}\n`], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${graphName.trim().replace(/[^\p{L}\p{N}]+/gu, "-") || "graph"}.graph.json`;
+    link.click();
+    // Some browsers read the address after the click returns.
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   const openStarterCopy = () => {
@@ -1957,6 +2019,19 @@ export function GlitchlabWorkbench() {
     }
   };
 
+  // One finished Experiment makes the main button run it. Anything else runs the graph.
+  const experimentIds = nodes
+    .filter((node) => node.data.kind === "experiment")
+    .map((node) => node.id);
+  const mainExperiment =
+    experimentIds.length === 1 && inspection.experiments[experimentIds[0]]?.ok
+      ? experimentIds[0]
+      : undefined;
+  const runMain = () => {
+    if (mainExperiment) setBench({ nodeId: mainExperiment, tab: "results", start: true });
+    else void execute();
+  };
+
   const preserveVisibleCanvas = (previousBounds: DOMRect, previousViewport: Viewport) => {
     window.requestAnimationFrame(() => {
       const nextBounds = canvasRef.current?.getBoundingClientRect();
@@ -2168,7 +2243,7 @@ export function GlitchlabWorkbench() {
       }
       if (commandKey && event.key === "Enter" && !running && !savingGraph && nodes.length > 0) {
         event.preventDefault();
-        void execute();
+        runMain();
         return;
       }
     };
@@ -2281,7 +2356,18 @@ export function GlitchlabWorkbench() {
       data: {
         ...node.data,
         onUpdateField: (field: string, value: unknown) => updateNodeField(node.id, field, value),
+        onUpdateFields: (changes: Record<string, unknown>) => updateNodeFields(node.id, changes),
         onUpdateState: (state: LoomState) => updateLoomState(node.id, state),
+        ...(experimentKinds.has(node.data.kind) && {
+          inspection: inspection.nodes[node.id],
+          report: inspection.experiments[node.id],
+          onExperimentAction: (action: ExperimentAction) =>
+            setBench({
+              nodeId: node.id,
+              tab: action === "run" ? "results" : action,
+              start: action === "run",
+            }),
+        }),
         onOpenEditor: () => setOpenLoomNodeId(node.id),
         ...((node.data.kind === "preview" || node.data.kind === "compare_preview") && {
           canvasPreviewValue: runOutputsByNode.get(node.id),
@@ -2425,13 +2511,16 @@ export function GlitchlabWorkbench() {
         canUndo={canUndo}
         onRedo={redoDocument}
         onUndo={undoDocument}
-        onExecute={() => void execute()}
+        experimentReady={Boolean(mainExperiment)}
+        onExecute={runMain}
+        onOpenExperiments={() => setBench({ tab: "history" })}
         onGraphNameChange={renameGraph}
         onOpenEditSaveDialog={openEditSaveDialog}
         onOpenLibrary={() => {
           setGraphLibraryError(undefined);
           setGraphLibraryOpen(true);
         }}
+        onDownloadGraph={downloadGraph}
         onRequestSaveGraph={requestSaveGraph}
         onRequestStarterReset={requestStarterReset}
         onToggleAfterHours={() => setAfterHours((current) => !current)}
@@ -2502,7 +2591,9 @@ export function GlitchlabWorkbench() {
           nodes={flowNodes}
           runElapsed={runElapsed}
           runActivity={activity}
-          runError={runError}
+          runError={
+            runError ?? (inspectionError && `Could not check the graph. ${inspectionError}`)
+          }
           running={running}
           savingGraph={savingGraph}
           isValidConnection={isValidConnection}
@@ -2607,7 +2698,12 @@ export function GlitchlabWorkbench() {
         </GraphCanvas>
         <div ref={inspectorRef} className={cx(styles, "inspector-shell")}>
           <Inspector
-            selectedNode={selectedNode}
+            selectedNode={
+              selectedNode && {
+                ...selectedNode,
+                data: { ...selectedNode.data, inspection: inspection.nodes[selectedNode.id] },
+              }
+            }
             nodes={nodes}
             edges={edges}
             glitchlings={catalog?.glitchlings ?? []}
@@ -2698,12 +2794,46 @@ export function GlitchlabWorkbench() {
               </div>
             </div>
             <div className={cx(styles, "graph-library-scroll")}>
+              <label className={cx(styles, "graph-library-item graph-file-item")}>
+                <span>
+                  <strong>Open a graph file</strong>
+                  <small>A .json you downloaded or were sent · opens in a new tab</small>
+                </span>
+                {loadingDocumentId === "file" ? (
+                  <LoaderCircle className={cx(styles, "spin-icon")} size={15} />
+                ) : (
+                  <FolderOpen size={15} />
+                )}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Open a graph file"
+                  disabled={Boolean(loadingDocumentId) || !catalog}
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0];
+                    event.target.value = "";
+                    if (chosen) void openGraphFile(chosen);
+                  }}
+                />
+              </label>
               <section className={cx(styles, "graph-library-section")}>
                 <div className={cx(styles, "graph-library-section-heading")}>
                   <strong>Templates</strong>
                   <span>read-only starting points</span>
                 </div>
                 <div className={cx(styles, "graph-library-list")}>
+                  <button
+                    type="button"
+                    className={cx(styles, "graph-library-item")}
+                    onClick={() => openHydratedDraft({ name: "New graph", nodes: [], edges: [] })}
+                    disabled={Boolean(loadingDocumentId) || !catalog}
+                  >
+                    <span>
+                      <strong>Empty graph</strong>
+                      <small>Build from the node library</small>
+                    </span>
+                    <FilePlus2 size={15} />
+                  </button>
                   <button
                     type="button"
                     className={cx(styles, "graph-library-item")}
@@ -3263,6 +3393,27 @@ export function GlitchlabWorkbench() {
           node={nodes.find((node) => node.id === openLoomNodeId)!}
           onChange={(state) => updateLoomState(openLoomNodeId, state)}
           onClose={() => setOpenLoomNodeId(undefined)}
+        />
+      )}
+      {bench && (
+        <Bench
+          key={`${bench.nodeId}-${bench.tab}-${bench.start}`}
+          graph={serializeGraph(
+            graphName,
+            nodes,
+            edges,
+            frames,
+            edgeRouting,
+            wires,
+            wireBundles,
+            notes,
+          )}
+          request={bench}
+          onClose={() => setBench(undefined)}
+          onOpenGraph={(graph) => {
+            setBench(undefined);
+            openHydratedDraft(graph, []);
+          }}
         />
       )}
     </div>

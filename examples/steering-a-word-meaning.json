@@ -1,0 +1,531 @@
+{
+  "name": "Steering a word's meaning",
+  "nodes": [
+    {
+      "id": "model",
+      "kind": "checkpoint",
+      "title": "Toy model",
+      "config": {
+        "model": "toy-recurrent-1"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "money-lines",
+      "kind": "list_input",
+      "title": "About money",
+      "config": {
+        "items": "Mira robbed the bank.\nJonas paid the bank.\nAda owed the bank."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 215
+      }
+    },
+    {
+      "id": "river-lines",
+      "kind": "list_input",
+      "title": "About rivers",
+      "config": {
+        "items": "Mira fished by the bank.\nJonas waded to the bank.\nAda flooded the bank."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 420
+      }
+    },
+    {
+      "id": "neutral",
+      "kind": "list_input",
+      "title": "Could be either",
+      "config": {
+        "items": "Theo saw the bank.\nShe found the bank.\nThey remembered the bank."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 625
+      }
+    },
+    {
+      "id": "sealed",
+      "kind": "list_input",
+      "title": "Saved for the end",
+      "config": {
+        "items": "He described the bank.\nWe saw the bank."
+      },
+      "control_ports": {},
+      "position": {
+        "x": 10,
+        "y": 830
+      }
+    },
+    {
+      "id": "pairs",
+      "kind": "freeze_cases",
+      "title": "Example pairs",
+      "config": {
+        "split": "search",
+        "family": "examples"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 300,
+        "y": 0
+      }
+    },
+    {
+      "id": "cases",
+      "kind": "freeze_cases",
+      "title": "Sentences to steer",
+      "config": {
+        "split": "search",
+        "family": "either"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 300,
+        "y": 325
+      }
+    },
+    {
+      "id": "held",
+      "kind": "freeze_cases",
+      "title": "Held out",
+      "config": {
+        "split": "held_out",
+        "family": "held-out"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 300,
+        "y": 605
+      }
+    },
+    {
+      "id": "learn-site",
+      "kind": "activation_site",
+      "title": "Learn at “bank”",
+      "config": {
+        "token": "match",
+        "match": "bank",
+        "occurrence": "last",
+        "visits": "all",
+        "point": "residual_after_layer"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 0
+      }
+    },
+    {
+      "id": "direction",
+      "kind": "contrast_direction",
+      "title": "Money to river",
+      "config": {
+        "measure_at": "edit",
+        "normalize": "unit"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 985,
+        "y": 0
+      }
+    },
+    {
+      "id": "site",
+      "kind": "activation_site",
+      "title": "Steer at “bank”",
+      "config": {
+        "token": "match",
+        "match": "bank",
+        "occurrence": "last",
+        "visits": "all",
+        "point": "residual_after_layer"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 340
+      }
+    },
+    {
+      "id": "edit",
+      "kind": "edit_activation",
+      "title": "Push toward the river",
+      "config": {
+        "operation": "add_direction",
+        "values": "-2, -1, 1, 2",
+        "minimum": -3,
+        "maximum": 3,
+        "site_mode": "each"
+      },
+      "control_ports": {},
+      "position": {
+        "x": 985,
+        "y": 150
+      }
+    },
+    {
+      "id": "river",
+      "kind": "outcome_group",
+      "title": "River words",
+      "config": {
+        "words": "shore\nstream\nmud\nreeds",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 985,
+        "y": 460
+      }
+    },
+    {
+      "id": "money",
+      "kind": "outcome_group",
+      "title": "Money words",
+      "config": {
+        "words": "cash\nloan\nvault\ncoins",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 985,
+        "y": 665
+      }
+    },
+    {
+      "id": "food",
+      "kind": "outcome_group",
+      "title": "Food words",
+      "config": {
+        "words": "bread\nsoup\nlemon\nbutter",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 640
+      }
+    },
+    {
+      "id": "animals",
+      "kind": "outcome_group",
+      "title": "Animal words",
+      "config": {
+        "words": "wolf\nowl\nfox",
+        "leading_space": true
+      },
+      "control_ports": {},
+      "position": {
+        "x": 635,
+        "y": 845
+      }
+    },
+    {
+      "id": "raise",
+      "kind": "compare_outcomes",
+      "title": "Toward the river",
+      "config": {
+        "goal": "shift",
+        "amount": 3,
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1285,
+        "y": 560
+      }
+    },
+    {
+      "id": "keep",
+      "kind": "compare_outcomes",
+      "title": "Leave other words alone",
+      "config": {
+        "goal": "hold",
+        "amount": 0,
+        "weight": 0.5
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1285,
+        "y": 790
+      }
+    },
+    {
+      "id": "objective",
+      "kind": "objective",
+      "title": "River, and nothing else",
+      "config": {
+        "weight": 1
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1590,
+        "y": 560
+      }
+    },
+    {
+      "id": "limit",
+      "kind": "constraint",
+      "title": "Keep pushes small",
+      "config": {
+        "quantity": "edit_norm",
+        "maximum": 2.5
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1590,
+        "y": 780
+      }
+    },
+    {
+      "id": "experiment",
+      "kind": "experiment",
+      "title": "Where does the river live?",
+      "config": {
+        "question": "Does a direction learned from a few sentences steer new ones, and where does it work best?",
+        "strategy": "grid",
+        "self_patch": true,
+        "random_draws": 1,
+        "seed": 151
+      },
+      "control_ports": {},
+      "position": {
+        "x": 1590,
+        "y": 100
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "model-checkpoint-pairs-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "pairs",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-cases-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "cases",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-held-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "held",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-river-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "river",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-money-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "money",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-food-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "food",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "model-checkpoint-animals-checkpoint",
+      "source": "model",
+      "source_port": "checkpoint",
+      "target": "animals",
+      "target_port": "checkpoint"
+    },
+    {
+      "id": "money-lines-items-pairs-target",
+      "source": "money-lines",
+      "source_port": "items",
+      "target": "pairs",
+      "target_port": "target"
+    },
+    {
+      "id": "river-lines-items-pairs-source",
+      "source": "river-lines",
+      "source_port": "items",
+      "target": "pairs",
+      "target_port": "source"
+    },
+    {
+      "id": "neutral-items-cases-target",
+      "source": "neutral",
+      "source_port": "items",
+      "target": "cases",
+      "target_port": "target"
+    },
+    {
+      "id": "sealed-items-held-target",
+      "source": "sealed",
+      "source_port": "items",
+      "target": "held",
+      "target_port": "target"
+    },
+    {
+      "id": "pairs-cases-learn-site-cases",
+      "source": "pairs",
+      "source_port": "cases",
+      "target": "learn-site",
+      "target_port": "cases"
+    },
+    {
+      "id": "pairs-cases-direction-examples",
+      "source": "pairs",
+      "source_port": "cases",
+      "target": "direction",
+      "target_port": "examples"
+    },
+    {
+      "id": "learn-site-site-direction-site",
+      "source": "learn-site",
+      "source_port": "site",
+      "target": "direction",
+      "target_port": "site"
+    },
+    {
+      "id": "cases-cases-site-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "site",
+      "target_port": "cases"
+    },
+    {
+      "id": "site-site-edit-site",
+      "source": "site",
+      "source_port": "site",
+      "target": "edit",
+      "target_port": "site"
+    },
+    {
+      "id": "direction-direction-edit-direction",
+      "source": "direction",
+      "source_port": "direction",
+      "target": "edit",
+      "target_port": "direction"
+    },
+    {
+      "id": "river-outcome-raise-a",
+      "source": "river",
+      "source_port": "outcome",
+      "target": "raise",
+      "target_port": "a"
+    },
+    {
+      "id": "money-outcome-raise-b",
+      "source": "money",
+      "source_port": "outcome",
+      "target": "raise",
+      "target_port": "b"
+    },
+    {
+      "id": "food-outcome-keep-a",
+      "source": "food",
+      "source_port": "outcome",
+      "target": "keep",
+      "target_port": "a"
+    },
+    {
+      "id": "animals-outcome-keep-b",
+      "source": "animals",
+      "source_port": "outcome",
+      "target": "keep",
+      "target_port": "b"
+    },
+    {
+      "id": "raise-criterion-objective-criteria",
+      "source": "raise",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "keep-criterion-objective-criteria",
+      "source": "keep",
+      "source_port": "criterion",
+      "target": "objective",
+      "target_port": "criteria"
+    },
+    {
+      "id": "cases-cases-experiment-cases",
+      "source": "cases",
+      "source_port": "cases",
+      "target": "experiment",
+      "target_port": "cases"
+    },
+    {
+      "id": "held-cases-experiment-cases",
+      "source": "held",
+      "source_port": "cases",
+      "target": "experiment",
+      "target_port": "cases"
+    },
+    {
+      "id": "edit-edit-experiment-edits",
+      "source": "edit",
+      "source_port": "edit",
+      "target": "experiment",
+      "target_port": "edits"
+    },
+    {
+      "id": "objective-objective-experiment-objective",
+      "source": "objective",
+      "source_port": "objective",
+      "target": "experiment",
+      "target_port": "objective"
+    },
+    {
+      "id": "limit-constraint-experiment-limits",
+      "source": "limit",
+      "source_port": "constraint",
+      "target": "experiment",
+      "target_port": "limits"
+    }
+  ],
+  "presentation": {
+    "notes": [
+      {
+        "id": "note-same",
+        "text": "Same parts as the bass experiment, different question: no source sentence, a direction learned from examples, and a limit.",
+        "color": "violet",
+        "position": {
+          "x": 1285,
+          "y": 0
+        },
+        "width": 275,
+        "height": 170
+      },
+      {
+        "id": "note-held",
+        "text": "Two sentences stay sealed. Pick a setting first, then test it on them from Play.",
+        "color": "amber",
+        "position": {
+          "x": 1285,
+          "y": 190
+        },
+        "width": 275,
+        "height": 120
+      }
+    ]
+  }
+}

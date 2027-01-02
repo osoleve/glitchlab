@@ -1,0 +1,209 @@
+{
+  "identity_version": 2,
+  "arrays": [
+    {
+      "name": "signed zeros",
+      "note": "Only the sign of zero differs.",
+      "values": [
+        "0",
+        "-0",
+        "1.5",
+        "-2"
+      ],
+      "identity_1": {
+        "hex": "00000000000000000000000000000080000000000000f83f00000000000000c0",
+        "sha256": "fb29171f53dc95842686c392f630fe7343ad0893637ef126e81392f02f028b0d"
+      },
+      "identity_2": {
+        "hex": "00000000000000000000000000000000000000000000f83f00000000000000c0",
+        "sha256": "ff8e6e38a52347c64f1547dc9d12e6bb2b12375b57e14b75329f8d2ce69761d7"
+      }
+    },
+    {
+      "name": "h + (-1 * h)",
+      "note": "h is 1, -2, 0.",
+      "values": [
+        "0",
+        "0",
+        "0"
+      ],
+      "identity_1": {
+        "hex": "000000000000000000000000000000000000000000000000",
+        "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0"
+      },
+      "identity_2": {
+        "hex": "000000000000000000000000000000000000000000000000",
+        "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0"
+      }
+    },
+    {
+      "name": "(1 - 1) * h",
+      "note": "The same edit, written differently.",
+      "values": [
+        "0",
+        "-0",
+        "0"
+      ],
+      "identity_1": {
+        "hex": "000000000000000000000000000000800000000000000000",
+        "sha256": "a6a9623a6c6857122c921e87d62eedb7e880f0d9862f8fb6b0304bf5be1e9d8a"
+      },
+      "identity_2": {
+        "hex": "000000000000000000000000000000000000000000000000",
+        "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0"
+      }
+    }
+  ],
+  "edits": [
+    {
+      "name": "zero strength",
+      "note": "Skipped. The state is untouched, and both digests are of the state that arrived.",
+      "state": [
+        "1",
+        "-2",
+        "0",
+        "0.5"
+      ],
+      "source": [
+        "3",
+        "2",
+        "-1",
+        "0.5"
+      ],
+      "edits": [
+        {
+          "operation": "attenuate",
+          "strength": "0"
+        }
+      ],
+      "after": [
+        "1",
+        "-2",
+        "0",
+        "0.5"
+      ],
+      "before_sha256": "f35b274c312b249527efe2b405e9055f630c4e55bc46ddb17dfdb3c178a8abb8",
+      "after_sha256": "f35b274c312b249527efe2b405e9055f630c4e55bc46ddb17dfdb3c178a8abb8"
+    },
+    {
+      "name": "full attenuation",
+      "note": "h + (-1 * h) gives +0 everywhere. (1 - 1) * h would give -0 wherever h is negative.",
+      "state": [
+        "1",
+        "-2",
+        "0",
+        "0.5"
+      ],
+      "source": [
+        "3",
+        "2",
+        "-1",
+        "0.5"
+      ],
+      "edits": [
+        {
+          "operation": "attenuate",
+          "strength": "1"
+        }
+      ],
+      "after": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "before_sha256": "f35b274c312b249527efe2b405e9055f630c4e55bc46ddb17dfdb3c178a8abb8",
+      "after_sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+    },
+    {
+      "name": "mixed",
+      "note": "Two edits at one place, both measured from the state that arrived.",
+      "state": [
+        "1",
+        "-2",
+        "0",
+        "0.5"
+      ],
+      "source": [
+        "3",
+        "2",
+        "-1",
+        "0.5"
+      ],
+      "edits": [
+        {
+          "operation": "interpolate",
+          "strength": "0.25"
+        },
+        {
+          "operation": "attenuate",
+          "strength": "0.5"
+        }
+      ],
+      "after": [
+        "1",
+        "0",
+        "-0.25",
+        "0.25"
+      ],
+      "before_sha256": "f35b274c312b249527efe2b405e9055f630c4e55bc46ddb17dfdb3c178a8abb8",
+      "after_sha256": "07790b5149ca564385df07091153e96aaaa9e35a1eadf188ca905e7938b9a36d"
+    },
+    {
+      "name": "full interpolation beside a zero",
+      "note": "The zero is skipped first, so the source is copied bit for bit.",
+      "state": [
+        "1",
+        "-2",
+        "0",
+        "0.5"
+      ],
+      "source": [
+        "3",
+        "2",
+        "-1",
+        "0.5"
+      ],
+      "edits": [
+        {
+          "operation": "attenuate",
+          "strength": "0"
+        },
+        {
+          "operation": "interpolate",
+          "strength": "1"
+        }
+      ],
+      "after": [
+        "3",
+        "2",
+        "-1",
+        "0.5"
+      ],
+      "before_sha256": "f35b274c312b249527efe2b405e9055f630c4e55bc46ddb17dfdb3c178a8abb8",
+      "after_sha256": "8abcff5f789a630e2cb54a15465cd02d4fd150fa159556e6dbf4d0f53e1a430b"
+    }
+  ],
+  "checkpoint_digest": {
+    "files": {
+      "model-00002-of-00002.safetensors": "second shard",
+      "model-00001-of-00002.safetensors": "first shard",
+      "model.safetensors.index.json": "{}"
+    },
+    "text": "[{\"bytes\":11,\"path\":\"model-00001-of-00002.safetensors\",\"sha256\":\"a3e22cd5cca8db957aece026c784a8a626125cc0402be8f62c8eab5a8065506a\"},{\"bytes\":12,\"path\":\"model-00002-of-00002.safetensors\",\"sha256\":\"002938d8f07d48cb7da5de9da065c9db8a03d212152df46905c60f5d8ea06438\"},{\"bytes\":2,\"path\":\"model.safetensors.index.json\",\"sha256\":\"44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\"}]",
+    "sha256": "2901e54aec33a44b3a1d72d6ab3ad57ad4901c7ce62bb2c0949b465f2d9106e9"
+  },
+  "measurement_key": {
+    "payload": "bank/what-it-read.payload.zip",
+    "trial": 16,
+    "text": "{\"case\":{\"anchors\":{\"anchor-683acce53dff\":{\"source\":{\"index\":6,\"token_id\":270},\"target\":{\"index\":6,\"token_id\":270}},\"anchor-a1fa9c032a78\":{\"source\":{\"index\":3,\"token_id\":324},\"target\":{\"index\":3,\"token_id\":324}}},\"family\":\"bank\",\"id\":\"case-cbb423d98833\",\"metadata\":{},\"source\":{\"text\":\"Ada fished the bank and saw the\",\"token_ids\":[260,301,270,324,279,319,270],\"token_sha256\":\"010fea27348e6d51a82c9bfe4286d95ec8873c13faa7da26952ad6a2a4607ef6\"},\"split\":\"search\",\"target\":{\"text\":\"Ada robbed the bank and found the\",\"token_ids\":[260,297,270,324,279,320,270],\"token_sha256\":\"22b64d062e485fe9f5f628be9839d067be7a5ec2fc304bec21b2eb14b2403eaa\"}},\"plan\":{\"anchors\":[{\"id\":\"anchor-683acce53dff\",\"rule\":{\"kind\":\"last_token\"}},{\"id\":\"anchor-a1fa9c032a78\",\"rule\":{\"kind\":\"text_match\",\"occurrence\":-1,\"text\":\"bank\"}}],\"directions\":[],\"episode\":\"fixed_prefix\",\"model\":{\"checkpoint_digest\":\"9b3e2f7223fd6853b9104f900a3769c55a0c474e2c696e1f73d7e3eff445b45b\",\"prompt_template\":\"none\",\"ref\":\"toy-recurrent-1\",\"tokenizer_digest\":\"82108c603bd7cfccfa1c7b31c7380fad6c2326a0cda981308645cdbe15c782b5\",\"vocabulary\":\"full\",\"vocabulary_size\":381,\"width\":16},\"observations\":[{\"anchor\":\"anchor-683acce53dff\",\"id\":\"watch-e986ab1036f8\",\"site\":\"l5p1-379f41\"}],\"parameters\":[{\"anchor\":\"anchor-683acce53dff\",\"id\":\"edit-83fb07e772e0\",\"maximum\":1,\"minimum\":0,\"operation\":\"attenuate\",\"site_mode\":\"each\",\"sites\":[\"l4p3-9fe005\"]},{\"anchor\":\"anchor-a1fa9c032a78\",\"id\":\"edit-f89580964299\",\"maximum\":1,\"minimum\":0,\"operation\":\"interpolate\",\"site_mode\":\"each\",\"sites\":[\"l2p1-49331f\"]}],\"readout\":{\"anchor\":\"anchor-683acce53dff\",\"outcomes\":[{\"id\":\"outcome-9f6478eb9db5\",\"members\":[[345],[346],[347],[348],[349]]},{\"id\":\"outcome-c2563831aeea\",\"members\":[[340],[341],[342],[343],[344]]},{\"id\":\"outcome-ebe1add0a338\",\"members\":[[360],[361],[362],[363]]}],\"score_space\":\"logit\",\"top_tokens\":8},\"sites\":[{\"id\":\"l2p1-49331f\",\"layer_index\":2,\"pass_number\":1,\"point\":\"residual_after_layer\"},{\"id\":\"l5p1-379f41\",\"layer_index\":5,\"pass_number\":1,\"point\":\"residual_after_layer\"},{\"id\":\"l4p3-9fe005\",\"layer_index\":4,\"pass_number\":3,\"point\":\"mix_output\"}]},\"references\":[],\"trial\":{\"case\":\"case-cbb423d98833\",\"condition\":\"edit\",\"draw\":0,\"seed\":0,\"settings\":{\"edit-83fb07e772e0\":{\"sites\":[\"l4p3-9fe005\"],\"value\":1},\"edit-f89580964299\":{\"sites\":[\"l2p1-49331f\"],\"value\":1}}}}",
+    "sha256": "203ce74584ad91353d8d6b893bd40a9d6ed2c5f312a097a307dbfbd516b6d1e3"
+  },
+  "result_sha256": {
+    "payload": "bank/what-it-read.payload.zip",
+    "trial": 16,
+    "worker": "toy-float64",
+    "text": "{\"edits\":[{\"after_sha256\":\"38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca\",\"before_sha256\":\"d78728f0a561e72cdb0d5e497daef71cefdee7519bad3c43341a74adfcadf119\",\"displacement_norm\":0.49682356515417603,\"layer_index\":4,\"parameter\":\"edit-83fb07e772e0\",\"pass_number\":3,\"point\":\"mix_output\",\"position\":6,\"site\":\"l4p3-9fe005\",\"token_id\":270,\"value\":1},{\"after_sha256\":\"ac023d8ccfa7ed01750ef8e88a3b7d3215404847a3bcbcc11c350dd2936e78d7\",\"before_sha256\":\"60b26f9b327c28a24cb6f6e89e82755423435168b01e2a1de3532fbf4e77c1d0\",\"displacement_norm\":0.14501856678188152,\"layer_index\":2,\"parameter\":\"edit-f89580964299\",\"pass_number\":1,\"point\":\"residual_after_layer\",\"position\":3,\"site\":\"l2p1-49331f\",\"token_id\":324,\"value\":1}],\"evidence\":[{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"edit/edit-83fb07e772e0/l4p3-9fe005/before\",\"sha256\":\"d78728f0a561e72cdb0d5e497daef71cefdee7519bad3c43341a74adfcadf119\",\"shape\":[16]},{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"edit/edit-83fb07e772e0/l4p3-9fe005/after\",\"sha256\":\"38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca\",\"shape\":[16]},{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"edit/edit-f89580964299/l2p1-49331f/before\",\"sha256\":\"60b26f9b327c28a24cb6f6e89e82755423435168b01e2a1de3532fbf4e77c1d0\",\"shape\":[16]},{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"edit/edit-f89580964299/l2p1-49331f/after\",\"sha256\":\"ac023d8ccfa7ed01750ef8e88a3b7d3215404847a3bcbcc11c350dd2936e78d7\",\"shape\":[16]},{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"observe/watch-e986ab1036f8/before\",\"sha256\":\"e381510d0fc757fba039e9822f7172c86366fa5337368cd562f4141d9bbd2acd\",\"shape\":[16]},{\"bytes\":128,\"dtype\":\"float64\",\"name\":\"observe/watch-e986ab1036f8/after\",\"sha256\":\"fa7592864fd4cde62e02d7acd11910b9175d57b4c75a6021e613bbc2c6d99559\",\"shape\":[16]},{\"bytes\":3048,\"dtype\":\"float64\",\"name\":\"scores/before\",\"sha256\":\"d5174b4988b6dd69bd4055a6be70db48e9d904199d3f5345161251be339ada12\",\"shape\":[381]},{\"bytes\":3048,\"dtype\":\"float64\",\"name\":\"scores/after\",\"sha256\":\"64284e988f8d6559816b94a376d3adaae649e7c9d89d3b8a048b18a72a616862\",\"shape\":[381]}],\"measurements\":{\"after\":{\"distribution_sha256\":\"64284e988f8d6559816b94a376d3adaae649e7c9d89d3b8a048b18a72a616862\",\"outcomes\":{\"outcome-9f6478eb9db5\":5.83507398707364,\"outcome-c2563831aeea\":8.614743653117722,\"outcome-ebe1add0a338\":1.377570948609376},\"outside_probability\":0.13994584284655487,\"probabilities\":{\"outcome-9f6478eb9db5\":0.05022129468292839,\"outcome-c2563831aeea\":0.8092507338771423,\"outcome-ebe1add0a338\":0.0005821285933744354}},\"before\":{\"distribution_sha256\":\"d5174b4988b6dd69bd4055a6be70db48e9d904199d3f5345161251be339ada12\",\"outcomes\":{\"outcome-9f6478eb9db5\":4.480677002607015,\"outcome-c2563831aeea\":9.367199558629371,\"outcome-ebe1add0a338\":1.3817825379443796},\"outside_probability\":0.06590467957757729,\"probabilities\":{\"outcome-9f6478eb9db5\":0.0069950227960803675,\"outcome-c2563831aeea\":0.9267848288594979,\"outcome-ebe1add0a338\":0.0003154687668444946}},\"observations\":{\"watch-e986ab1036f8\":{\"displacement_norm\":0.08506502394412371,\"norm_after\":0.2796294221334862,\"norm_before\":0.34643053600761686}},\"quantities\":{\"edit_cost\":0.2678640396039768,\"edit_norm\":0.5175558323543237,\"outside_probability\":0.13994584284655487,\"total_drift\":0.06367425432827059,\"unrelated_drift\":0.005235179715673438},\"score_space\":\"logit\",\"source\":{\"distribution_sha256\":\"2918e9ac5ff41fe75452b3c1feb963e65fafd0234eaf589414d242fc207772f2\",\"outcomes\":{\"outcome-9f6478eb9db5\":9.54167324797161,\"outcome-c2563831aeea\":4.292377130074971,\"outcome-ebe1add0a338\":1.3536255262213361},\"outside_probability\":0.053194117469912316,\"probabilities\":{\"outcome-9f6478eb9db5\":0.9415996187910228,\"outcome-c2563831aeea\":0.004944540473217526,\"outcome-ebe1add0a338\":0.0002617232658473218}},\"top_tokens\":[{\"probability_after\":0.3001896062789164,\"probability_before\":0.36157915686424547,\"score_after\":7.623049149395738,\"score_before\":8.425959121025619,\"text\":\" cash\",\"token_id\":340},{\"probability_after\":0.20505163766644682,\"probability_before\":0.23726627398642935,\"score_after\":7.241896691925951,\"score_before\":8.004661164974337,\"text\":\" loan\",\"token_id\":341},{\"probability_after\":0.14298142702221642,\"probability_before\":0.15873462579669806,\"score_after\":6.881349594312053,\"score_before\":7.602711923292032,\"text\":\" vault\",\"token_id\":342},{\"probability_after\":0.09567498968850129,\"probability_before\":0.1021647919847327,\"score_after\":6.479591776986378,\"score_before\":7.162065252871776,\"text\":\" coins\",\"token_id\":343},{\"probability_after\":0.06535307322106142,\"probability_before\":0.06703998022739224,\"score_after\":6.098439319516591,\"score_before\":6.740767296820495,\"text\":\" teller\",\"token_id\":344},{\"probability_after\":0.029865771712203656,\"probability_before\":0.011918178152686459,\"score_after\":5.315347919321565,\"score_before\":5.013542946000502,\"text\":\" bank\",\"token_id\":324},{\"probability_after\":0.015099244459235236,\"probability_before\":0.0018667775974309689,\"score_after\":4.63327956020774,\"score_before\":3.1596918700866077,\"text\":\" shore\",\"token_id\":345},{\"probability_after\":0.012108686746158694,\"probability_before\":0.001612769988731303,\"score_after\":4.412557961383103,\"score_before\":3.01343132612844,\"text\":\" stream\",\"token_id\":346}]},\"score\":{\"admissible\":true,\"components\":[{\"contribution\":2.106852889978274,\"distance_after\":8.028965783940722,\"distance_before\":10.135818673918996,\"id\":\"distance-df22e6fb8d1d\",\"kind\":\"distance\",\"relations\":[{\"a\":\"outcome-9f6478eb9db5\",\"b\":\"outcome-c2563831aeea\",\"gap_after\":-2.7796696660440823,\"gap_before\":-4.886522556022356,\"gap_target\":5.249296117896639,\"goal\":\"match_source\",\"weight\":1}],\"value\":2.106852889978274,\"weight\":1},{\"contribution\":-0.0005235179715673438,\"id\":\"penalty-unrelated-drift\",\"kind\":\"penalty\",\"quantity\":\"unrelated_drift\",\"relations\":[],\"value\":0.005235179715673438,\"weight\":0.1}],\"constraints\":[],\"reward\":2.106329372006707}}",
+    "sha256": "625b64d8bc66bb9e9deeed18fc460b1e379a162f7fc6f9be9bcc10124b309f9a"
+  }
+}

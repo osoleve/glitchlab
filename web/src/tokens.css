@@ -1,30 +1,90 @@
-:root {
-  color: #f0edf3;
-  background: #0d0b10;
-  font-family: "Segoe UI Variable", "Aptos", Inter, ui-sans-serif, system-ui, sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+/* Glitchlab's own ink, paper, and type. The fonts are under the SIL Open Font License. */
+@font-face {
+  font-family: "Source Serif";
+  src: url("./assets/fonts/SourceSerif4-Regular.ttf");
+  font-display: swap;
+}
 
-  --ink: #0d0b10;
-  --ink-deep: #08070a;
-  --panel: #141117;
-  --panel-raised: #1a161e;
-  --panel-soft: #1e1a23;
-  --border: #302a35;
-  --border-soft: #26212b;
-  --text: #f0edf3;
-  --text-soft: #c9c3cf;
-  --muted: #8d8594;
-  --muted-deep: #6f6875;
-  --brass: #d3ad72;
-  --brass-soft: #9f7f55;
-  --thread-text: #67b8ae;
-  --thread-value: #c59a66;
-  --thread-flow: #709ed0;
-  --thread-model: #aa8ae0;
-  --thread-glitch: #df747d;
-  --thread-file: #c7a060;
-  --thread-inspect: #82b779;
-  --thread-workflow: #cf80bd;
-  --mono: "Cascadia Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+@font-face {
+  font-family: "Source Serif Subhead";
+  src: url("./assets/fonts/SourceSerif4Subhead-Semibold.ttf");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Serif Subhead";
+  src: url("./assets/fonts/SourceSerif4Subhead-SemiboldIt.ttf");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Space Mono";
+  src: url("./assets/fonts/SpaceMono-Regular.ttf");
+  font-display: swap;
+}
+
+:root {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--sans);
+  font-synthesis: weight;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+
+  /* Paper and ink. */
+  --paper: #f5f4eb;
+  --ink: #10281e;
+  --well: #eeeee2;
+  --panel: #f5f4eb;
+  --panel-raised: #fbfaf4;
+  --panel-hover: #e9eee0;
+  --panel-active: #dfeadd;
+  --border: #bcc6b8;
+  --border-soft: #d8ddcf;
+  --rule: #9da99d;
+  --text: #10281e;
+  --text-soft: #2b4337;
+  --muted: #50655a;
+  --muted-deep: #5d6f65;
+  --action: #103d30;
+  --action-hover: #176948;
+  --on-action: #fffef3;
+  --selection: #f6c858;
+
+  /* The three printing inks, each with a wash, a rule, and a shade dark enough to read. */
+  --green: #138759;
+  --green-wash: #dfeadd;
+  --green-rule: #94bba3;
+  --green-ink: #126447;
+  --gold: #e6a536;
+  --gold-wash: #fbeecb;
+  --gold-rule: #d9b468;
+  --gold-ink: #7a5200;
+  --red: #e25c39;
+  --red-wash: #f9ded3;
+  --red-rule: #e3a48f;
+  --red-ink: #a2361a;
+  --blue: #2b78c2;
+  --blue-wash: #dce7ee;
+  --blue-rule: #9db9cf;
+  --blue-ink: #1f5788;
+
+  --thread-text: #1b7a85;
+  --thread-value: #9a6a00;
+  --thread-flow: #2b6ca8;
+  --thread-model: #75509c;
+  --thread-glitch: #c4471f;
+  --thread-file: #7d6a1f;
+  --thread-inspect: #4d7a1d;
+  --thread-workflow: #a33f78;
+  --thread-experiment: #136446;
+  --focus: #10281e;
+
+  --sans: "Helvetica Neue", Arial, "Liberation Sans", sans-serif;
+  --serif: "Source Serif", Georgia, serif;
+  --display: "Source Serif Subhead", Georgia, serif;
+  --mono: "Space Mono", "Courier New", monospace;
 }
