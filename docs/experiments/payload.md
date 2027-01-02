@@ -51,7 +51,7 @@ and `trials.jsonl`, `assets` lists the assets, and `manifest.json` is in neither
 covers
 `{"cases": [...], "plan": {...}}`.
 
-`manifest.annotations` holds titles, labels, and display order. It is outside every digest, so
+`manifest.annotations` holds titles, labels, display order, and the text of each outcome's tokens. It is outside every digest, so
 renaming a node or moving it on the canvas cannot change what an experiment is.
 
 A sweep, a person, and an optimizer working on the same question share its question digest. That is
@@ -92,7 +92,10 @@ Each entry in `parameters` is one bounded control. Write *h* for the state that 
 
 - *h* already includes the effect of any earlier edit in the same forward pass.
 - Several edits at one place are each worked out from the same arriving *h*, and their changes are
-  added in plan order. An edit with *s* = 0 is skipped.
+  added in plan order. An edit with *s* = 0 is dropped first, so it cannot disturb an exact copy beside
+  it, and is [still recorded](receipts.md#applying-an-edit).
+- The result must not depend on how the formula is written. Only the sign of zero can, and digests
+  [ignore it](receipts.md#arrays).
 - For `interpolate`, *x* is the untouched **source** input's state at `source_site` and
   `source_anchor`, or at the edit's own site and anchor when those are absent.
 - `minimum` and `maximum` are hard limits. A worker refuses a value outside them.
@@ -204,7 +207,7 @@ target input, and each random vector is added to the state that arrives during t
 | `readout.top_tokens` | How many tokens to report with their scores before and after, chosen by the larger of the two probabilities |
 | `retention` | `scores`: no arrays. `vectors`: also each edited place's state before and after. `distributions`: also the full score vectors |
 | `numerics.control_tolerance` | The largest difference allowed between conditions that should be identical, such as `untouched` and `self_patch` |
-| `budget` | The most trials and evidence bytes this experiment may use. A worker stops rather than exceed it |
+| `budget` | The most trials and evidence bytes this experiment may use. A worker stops rather than exceed it. [What counts](receipts.md#how-much-is-kept) |
 
 ## Compatibility
 

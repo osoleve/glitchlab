@@ -103,6 +103,8 @@ They only ever get to a tie, though. There isn't a single square that turns this
 
 Then you build your own. You choose the sentences, the word, the layers, what to do to them, which answers you care about and what counts as a win, and all of that is ordinary nodes and wires. If you can't work out a good setting yourself, there's a search that'll play for you. When you like what you have, run every combination, or export it as a file that another machine can run.
 
+You can also make two edits at once. Open **Two edits, one word** and run it: one edit changes what "bank" means early on, the other turns down what a later layer reads, and you get a grid of every combination. Switch it to **Interaction** and each square tells you how much the pair did beyond what each one does alone. Click one and it shows its work, down to the trials it came from.
+
 It comes with the boring parts too, because "I pushed it and something happened" is not a finding. It'll check that a do-nothing edit does nothing, try random pushes of the same size to see if yours was special, and keep some sentences sealed until you've committed to a setting.
 
 [One big disclaimer: the model in there is a toy I can fit in a JSON file. The arithmetic is real but the word meanings were typed in by hand, so you'll learn how the experiments work and nothing at all about language models. Everything it touches says "Simulated". Hooking up a real one means writing a worker, and there's a spec for that.]

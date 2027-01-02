@@ -8,8 +8,10 @@ the whole thing to another machine as a file.
 | This one | Using it, how it fits together, and what it cannot do |
 | [Payload](payload.md) | The file format |
 | [Worker](worker.md) | Writing a worker for real hardware |
+| [Receipts and digests](receipts.md) | The exact bytes behind every result |
 | [Toy model](toy-model.md) | The network that runs by default, in full |
 | [Hardware](hardware.md) | What a real model's worker still needs, and what to test there |
+| [The bank experiment](bank/README.md) | Two edits at once, worked through by hand |
 
 Everything runs today against a small simulated network. Its numbers are really computed, but its
 word meanings were written by hand, so **they say nothing about a language model**. Every screen and
@@ -34,6 +36,9 @@ once*, and fish win, 7.9 to 6.2.
 **Steering a word's meaning** uses the same cards to ask something else. It learns a direction from
 three pairs of sentences, tests it at every layer and pass on sentences it has not seen, and keeps
 two more sealed for the end.
+
+**Two edits, one word** changes what “bank” means early on, and turns down what a later layer reads. See
+[Two edits at once](#two-edits-at-once).
 
 To start from nothing, choose **Open → Empty graph**. Each card says what it is missing.
 
@@ -74,7 +79,41 @@ Only gaps count. Raising every score equally changes nothing. If two sets of gro
 compared with each other, they can drift apart for free, and the Experiment card says so.
 
 Every reward is shown with its parts, and Glitchlab recomputes each one from the worker's raw
-measurements. The exact sums are in [Objective](payload.md#objective).
+measurements. The exact sums are in [Objective](payload.md#objective). A reward that does not follow
+from its measurements is marked **disputed**, with both numbers and the reason. It is left out of every
+ranking, average, plot, and search. [How that works](receipts.md#checking-the-reward).
+
+The reward and a gap such as *River − Money* are different numbers. The gap is measured. The reward says
+how much closer an edit brought it to what you asked for.
+
+## Two edits at once
+
+With two edits in an experiment, **Results** opens on a grid of both strengths. Pick what to show, and how
+to read it:
+
+| View | Value in each cell |
+| --- | --- |
+| **Raw** | What was measured there |
+| **Change from baseline** | The same, minus the cell where both strengths are 0 |
+| **Interaction** | *f*(α, β) − *f*(α, 0) − *f*(0, β) + *f*(0, 0) |
+
+An interaction of zero means the two edits simply add up. Otherwise it is how far they depart from adding
+up, on the scale you chose. Pick another scale and it can change, sign included. It does not
+say which path inside the model carried the effect.
+
+- Click a cell, or walk the grid with the arrow keys, to see the four trials behind it and the sum.
+  **Raw token scores** goes one level further down.
+- A thick line runs between neighbors with opposite signs.
+- **Beside** puts another run of the same experiment next to this one, on one color scale.
+- Cells with no number say why. A real zero always shows as 0.
+- With several cases or repeated draws, each matched set of four is worked out before averaging, and the
+  cell says how many sets were complete.
+- With three or more edits, choose which two to show. The others are held at the strength you see
+  listed, starting from 0.
+- The untouched and self-patch controls sit outside the grid.
+
+**Play** has a pad for the same two strengths. It draws only the points you visited. If an interaction
+needs a point you have not visited, a button offers to measure it.
 
 ## Controls
 
@@ -121,7 +160,8 @@ uv run glitchlab-experiment show bass.zip
 uv run glitchlab-experiment run bass.zip -o bass.run.zip
 ```
 
-`read` prints an exported run, `compare` sets two side by side, and `conform` checks a worker.
+`digest` names a model's files by their contents. `read` prints an exported run, `compare` sets two side
+by side, and `conform` checks a worker.
 
 ## How it fits together
 
@@ -139,6 +179,10 @@ canvas ──► fragments ──► compiler ──► payload ──► worker
 | `worker.py`, `activation_engine.py` | The protocol, and the four calls a real model must supply |
 | `toy_engine.py`, `toy_model.py` | The simulated model. Nothing else mentions it except the default worker list. |
 | `library.py`, `bench.py` | The record of runs and sessions, and resuming them |
+
+To move a graph itself, press **Download this graph** in the top bar, and open the file from **Open →
+Open a graph file** on the other machine. An exported run also carries its graph: import it under
+**History**, then press **Open graph**.
 
 Runs, recordings, payloads, and kept arrays live in `experiments/` inside the state directory
 (`.glitchlab` by default). Editing or deleting a graph does not touch them.

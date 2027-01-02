@@ -42,8 +42,11 @@ a worker, name a path, or supply a command.
 Send logs to standard error. Standard output carries protocol lines only.
 
 Every message has `protocol_version: 1`, a `type`, and an `id`. A reply repeats its request's `id`.
-Requests may overlap: a worker must answer `status` and `cancel` while a trial is computing. The
-exact fields are in [`worker.schema.json`](worker.schema.json).
+The exact fields are in [`worker.schema.json`](worker.schema.json).
+
+Requests may overlap. A worker must keep reading while it computes, and answer `status` and `cancel`
+from the reading loop even when a trial takes minutes. Work waits in order, one queue for `execute` and
+one for `step`.
 
 ## Messages
 
@@ -54,8 +57,8 @@ exact fields are in [`worker.schema.json`](worker.schema.json).
 | `prepare` | `prepared` | Offer a manifest. Lists files the worker lacks, or confirms it is ready. |
 | `stage` | `staged` | Send one missing file, by digest |
 | `execute` | `accepted`, then `trial_started` and `trial_committed` for each trial, then `executed` | Run some trials |
-| `status` | `status` | What was committed, for reconnecting |
-| `cancel` | `cancelled` | Stop after the current trial |
+| `status` | `status` | What was committed, and whether the run is queued, running, or stopping |
+| `cancel` | `cancelled` | Ask a run to stop |
 | `fetch` | `fetched` | One evidence array |
 | `open_session` | `session` | Keep an experiment ready for live actions |
 | `step` | `observation` | Apply one action to one case |
@@ -66,7 +69,27 @@ Any request can instead get an `error` with a stable `code`:
 `invalid_request`, `unknown_model`, `digest_mismatch`, `too_large`, `invalid_bundle`, `incompatible`,
 `not_prepared`, `too_many_trials`, `unknown_trial`, `run_mismatch`, `busy`, `not_held`, `no_session`,
 `stale_update`, `unknown_case`, `sealed_case`, `action_out_of_bounds`, `unscorable`,
-`worker_failure`.
+`worker_failure`, `evidence_limit`, `evidence_full`.
+
+### Stopping
+
+`cancelled` means the request was **heard**. Nothing has stopped yet. The work is over when its `executed`
+reply arrives with `cancelled: true`, and until then `status` says `cancelling`.
+
+| `state` | Means |
+| --- | --- |
+| `idle` | Known, with nothing queued or running |
+| `queued` | Accepted, and waiting behind other work |
+| `running` | Computing |
+| `cancelling` | A cancel was heard, and the work has not ended |
+| `unknown` | This worker has no such run |
+
+The trial in progress finishes and is committed, or stops early and leaves nothing. It never commits
+half a result. A cancel that arrives while work is queued stops it before it starts. `pending` is false
+when there was nothing to stop.
+
+`tests/experiments/test_line_protocol.py` drives a worker whose every step is slow, and checks that both
+requests are answered while it computes.
 
 ## What a worker must guarantee
 
@@ -94,18 +117,39 @@ every view and export.
 ## Receipts
 
 A receipt holds the trial, what was actually changed (with digests of the state before and after),
-raw measurements, the reward with its components, and references to any arrays kept.
+raw measurements, the reward with its components, and references to any arrays kept. Every byte of it is
+specified in [Receipts and digests](receipts.md).
 
-- `result_sha256` covers the canonical JSON of `{"edits", "measurements", "score", "evidence"}`. It
-  leaves out time and machine, so equal results have equal digests.
-- `measurement_key` identifies what was measured, apart from how it is scored. Two experiments that
-  differ only in objective share it.
-- Reward can be recomputed from `measurements` alone. Glitchlab does so for every receipt, and
-  records a `score_disagreement` if it gets a different answer.
+Reward can be recomputed from `measurements` alone. Glitchlab does so for every receipt and live step,
+and a reward that does not follow is shown as disputed and used for nothing.
 
 Arrays stay on the worker until fetched. Glitchlab fetches them right after each receipt, so a worker
-may drop old ones when memory runs short. They are little-endian `float64`, whatever precision the
-model used, and their digests cover those bytes.
+may drop old ones when memory runs short.
+
+## Where a hook goes
+
+`point` names a moment inside one visit to one layer. Two are standard:
+
+| `point` | The state | An edit there |
+| --- | --- | --- |
+| `mix_output` | What the layer's mixing step (attention, or another token mixer) produced at this position, before it is added to anything | Changes this layer's update, and everything after |
+| `residual_after_layer` | The residual stream once the layer has finished with it, including its own addition | Changes the next visit, and nothing in this one |
+
+- A hook at token *p* sees and changes only position *p*. Later positions can pick the change up in any
+  later mixing step. Earlier positions never can.
+- On a repeated layer, pass *n* means its *n*-th visit. The hook fires on that visit alone.
+- A hook fires after everything upstream is done, including other edits. So an edit at layer 4 starts
+  from a state that an edit at layer 2 already changed.
+- Edit and capture at one place: the edit goes first, and the capture sees the new state.
+- An edit after the readout position, or at the last visit of a token that is not read, cannot move the
+  scores. It is allowed, and the trial says it did nothing.
+
+Offer only points whose placement is exactly this. A model with a different one should give it a new
+name and say in `description` where it is. If a layer normalizes the mixing output before adding it, for
+example, that is a different point.
+
+`describe` lists which points exist at which layers and passes. A payload that names any other is refused
+at `prepare` with `incompatible`, and `details` names each site. Never move an edit to the nearest point.
 
 ## Interruption
 
@@ -128,6 +172,8 @@ A session is for a person, a search, or a learned controller. They all send the 
 - `update` must increase. A late message with an old number is refused with `stale_update`, so a fast
   slider cannot apply moves out of order.
 - Values and sites follow the same limits as a trial.
+- A worker may hold only `max_sessions` at once, and answers `busy` past that. Glitchlab then closes its
+  own most idle session, which reopens by itself if someone uses it again.
 - The `observation` has the same measurements and score as a receipt.
 
 Over HTTP, `POST /api/experiments/sessions/{id}/steps` does the same thing. A program that wants to

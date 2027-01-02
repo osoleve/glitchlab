@@ -16,7 +16,7 @@ None of this has been run on real hardware. The notes on the decoder come from r
 | Read a state at any token, layer, and pass | Patching takes its source from one | Debug steps return states for every layer visit |
 | Change a state at any token, layer, and pass | The edit itself | **Partly.** Only an added vector, and only at the end of passes 1 to 3 |
 | Start again from the untouched input | Trials must not affect each other | One saved prefix, which does not include the last token |
-| A digest of the checkpoint and the tokenizer | A payload names the exact model | To be written |
+| A digest of the checkpoint and the tokenizer | A payload names the exact model | `glitchlab-experiment digest` works it out. See [the recipe](receipts.md#naming-a-checkpoint-and-a-tokenizer) |
 
 The gap that matters is the fourth row. With only end-of-pass edits, a worker can honestly offer the
 last repeated layer on each pass and nothing else. It should list just those sites, and the canvas
@@ -63,5 +63,13 @@ These cannot be checked here:
 - [ ] Results match after a restart, and with trials in another order.
 - [ ] Saving and restoring a prefix gives the same scores as starting over.
 - [ ] Killing the process partway leaves a run that resumes and matches an uninterrupted one.
+- [ ] Each point sits [exactly where its name says](worker.md#where-a-hook-goes). Edit one place, and check
+      which states move and which do not.
+- [ ] States written back are rounded once, and the digest is of what was written.
+- [ ] `status` and `cancel` are answered in well under a second during the slowest step.
+- [ ] A cancel really ends the work, and the device is idle once `executed` arrives.
+- [ ] Two execution paths, such as cached and full prefill, agree within a tolerance you measured. Their
+      digests may differ.
+- [ ] The evidence Glitchlab predicts is what the worker keeps.
 - [ ] Time per live step is short enough to feel direct. Around 100 ms is a good target.
 - [ ] Memory stays flat over a few thousand trials.
