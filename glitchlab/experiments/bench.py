@@ -267,6 +267,12 @@ class Bench:
             if exc.code == "evidence_limit":
                 self._report_limit(run_id)
                 return
+            if exc.code == "not_prepared":
+                # Every run prepares first, so a worker that forgot was replaced in between.
+                self.library.set_status(
+                    run_id, "interrupted", "The worker restarted partway. Nothing kept was lost."
+                )
+                return
             details = f" {exc.details[0]}" if exc.details else ""
             self.library.set_status(run_id, "failed", f"{exc}{details}")
         except Exception as exc:

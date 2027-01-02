@@ -261,6 +261,32 @@ def test_a_killed_process_interrupts_and_can_be_resumed(bass, compile_bundle, tm
         process.close()
 
 
+def test_a_worker_replaced_between_requests_interrupts_and_can_be_resumed(
+    bass, compile_bundle, tmp_path
+) -> None:
+    """A process can die while nothing is waiting on it, and its successor knows nothing."""
+
+    bundle = compile_bundle(bass)
+
+    class Replaced(LocalTransport):
+        replace = True
+
+        def stream(self, message):
+            if message["type"] == "execute" and self.replace:
+                self.replace = False
+                self.service = WorkerService(ToyEngine())
+            return super().stream(message)
+
+    worker = Replaced("first", WorkerService(ToyEngine()))
+    bench = Bench(ExperimentLibrary(tmp_path), WorkerInventory([worker]))
+    run_id = bench.start(bundle, "first")
+    run = finish(bench, run_id)
+    assert (run.status, run.committed) == ("interrupted", 0), run
+    bench.resume(run_id)
+    run = finish(bench, run_id)
+    assert (run.status, run.committed) == ("completed", len(bundle.trials))
+
+
 # --- live play -------------------------------------------------------------------------
 
 
