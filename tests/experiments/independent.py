@@ -532,7 +532,7 @@ class Move:
             return list(active[0][2])
         result = list(arriving)
         for operation, strength, vector in active:
-            for i in range(WIDTH):
+            for i in range(len(arriving)):
                 if operation == "interpolate":
                     result[i] += strength * (vector[i] - arriving[i])
                 elif operation == "add_direction":

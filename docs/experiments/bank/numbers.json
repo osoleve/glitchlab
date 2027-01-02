@@ -1,0 +1,486 @@
+{
+  "what-it-read": {
+    "point": "mix_output",
+    "experiment_digest": "d12c779be967f2f9d3284bb5ebe905137180b4cf420259bd44ec865dc1467a98",
+    "target": {
+      "text": "Ada robbed the bank and found the",
+      "token_ids": [
+        260,
+        297,
+        270,
+        324,
+        279,
+        320,
+        270
+      ],
+      "token_sha256": "22b64d062e485fe9f5f628be9839d067be7a5ec2fc304bec21b2eb14b2403eaa"
+    },
+    "source": {
+      "text": "Ada fished the bank and saw the",
+      "token_ids": [
+        260,
+        301,
+        270,
+        324,
+        279,
+        319,
+        270
+      ],
+      "token_sha256": "010fea27348e6d51a82c9bfe4286d95ec8873c13faa7da26952ad6a2a4607ef6"
+    },
+    "cells": [
+      {
+        "trial": 2,
+        "alpha": 0.0,
+        "beta": 0.0,
+        "river_minus_money": -4.886522556022356,
+        "interaction": 0.0,
+        "corner_trials": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "reward": 0.0
+      },
+      {
+        "trial": 7,
+        "alpha": 0.0,
+        "beta": 0.5,
+        "river_minus_money": -4.741627308287268,
+        "interaction": 0.0,
+        "corner_trials": [
+          7,
+          2,
+          7,
+          2
+        ],
+        "reward": 0.14483742992105264
+      },
+      {
+        "trial": 12,
+        "alpha": 0.0,
+        "beta": 1.0,
+        "river_minus_money": -4.489176345007408,
+        "interaction": 0.0,
+        "corner_trials": [
+          12,
+          2,
+          12,
+          2
+        ],
+        "reward": 0.39711455506593485
+      },
+      {
+        "trial": 3,
+        "alpha": 0.25,
+        "beta": 0.0,
+        "river_minus_money": -4.524732747018845,
+        "interaction": 0.0,
+        "corner_trials": [
+          3,
+          3,
+          2,
+          2
+        ],
+        "reward": 0.3617579789721009
+      },
+      {
+        "trial": 8,
+        "alpha": 0.25,
+        "beta": 0.5,
+        "river_minus_money": -4.384264837302342,
+        "interaction": -0.004427338018585303,
+        "corner_trials": [
+          8,
+          3,
+          7,
+          2
+        ],
+        "reward": 0.5022037899334995
+      },
+      {
+        "trial": 13,
+        "alpha": 0.25,
+        "beta": 1.0,
+        "river_minus_money": -4.140351818337294,
+        "interaction": -0.012965282333396999,
+        "corner_trials": [
+          13,
+          3,
+          12,
+          2
+        ],
+        "reward": 0.7459472183275089
+      },
+      {
+        "trial": 4,
+        "alpha": 0.5,
+        "beta": 0.0,
+        "river_minus_money": -4.110559127326171,
+        "interaction": 0.0,
+        "corner_trials": [
+          4,
+          4,
+          2,
+          2
+        ],
+        "reward": 0.7758374281151641
+      },
+      {
+        "trial": 9,
+        "alpha": 0.5,
+        "beta": 0.5,
+        "river_minus_money": -3.977550538114901,
+        "interaction": -0.011886658523818205,
+        "corner_trials": [
+          9,
+          4,
+          7,
+          2
+        ],
+        "reward": 0.9088615919275853
+      },
+      {
+        "trial": 14,
+        "alpha": 0.5,
+        "beta": 1.0,
+        "river_minus_money": -3.7471615883770983,
+        "interaction": -0.033948672065875485,
+        "corner_trials": [
+          14,
+          4,
+          12,
+          2
+        ],
+        "reward": 1.1390931568304552
+      },
+      {
+        "trial": 5,
+        "alpha": 0.75,
+        "beta": 0.0,
+        "river_minus_money": -3.6290435608186433,
+        "interaction": 0.0,
+        "corner_trials": [
+          5,
+          5,
+          2,
+          2
+        ],
+        "reward": 1.2572005958932326
+      },
+      {
+        "trial": 10,
+        "alpha": 0.75,
+        "beta": 0.5,
+        "river_minus_money": -3.507789487379017,
+        "interaction": -0.023641174295462086,
+        "corner_trials": [
+          10,
+          5,
+          7,
+          2
+        ],
+        "reward": 1.3785067667009239
+      },
+      {
+        "trial": 15,
+        "alpha": 0.75,
+        "beta": 1.0,
+        "river_minus_money": -3.2979034780799914,
+        "interaction": -0.06620612827629646,
+        "corner_trials": [
+          15,
+          5,
+          12,
+          2
+        ],
+        "reward": 1.5882518726788453
+      },
+      {
+        "trial": 6,
+        "alpha": 1.0,
+        "beta": 0.0,
+        "river_minus_money": -3.062463153250026,
+        "interaction": 0.0,
+        "corner_trials": [
+          6,
+          6,
+          2,
+          2
+        ],
+        "reward": 1.8235784618106021
+      },
+      {
+        "trial": 11,
+        "alpha": 1.0,
+        "beta": 0.5,
+        "river_minus_money": -2.959137970953596,
+        "interaction": -0.041570065438658155,
+        "corner_trials": [
+          11,
+          6,
+          7,
+          2
+        ],
+        "reward": 1.9269865342943635
+      },
+      {
+        "trial": 16,
+        "alpha": 1.0,
+        "beta": 1.0,
+        "river_minus_money": -2.7796696660440823,
+        "interaction": -0.1145527238090045,
+        "corner_trials": [
+          16,
+          6,
+          12,
+          2
+        ],
+        "reward": 2.106329372006707
+      }
+    ]
+  },
+  "after-the-layer": {
+    "point": "residual_after_layer",
+    "experiment_digest": "8869d025d6fe16a4ac72da4f4c7d224b7a436366ab896c47385da2fd9cbd2f87",
+    "target": {
+      "text": "Ada robbed the bank and found the",
+      "token_ids": [
+        260,
+        297,
+        270,
+        324,
+        279,
+        320,
+        270
+      ],
+      "token_sha256": "22b64d062e485fe9f5f628be9839d067be7a5ec2fc304bec21b2eb14b2403eaa"
+    },
+    "source": {
+      "text": "Ada fished the bank and saw the",
+      "token_ids": [
+        260,
+        301,
+        270,
+        324,
+        279,
+        319,
+        270
+      ],
+      "token_sha256": "010fea27348e6d51a82c9bfe4286d95ec8873c13faa7da26952ad6a2a4607ef6"
+    },
+    "cells": [
+      {
+        "trial": 2,
+        "alpha": 0.0,
+        "beta": 0.0,
+        "river_minus_money": -4.886522556022356,
+        "interaction": 0.0,
+        "corner_trials": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "reward": 0.0
+      },
+      {
+        "trial": 7,
+        "alpha": 0.0,
+        "beta": 0.5,
+        "river_minus_money": -4.912842161821051,
+        "interaction": 0.0,
+        "corner_trials": [
+          7,
+          2,
+          7,
+          2
+        ],
+        "reward": -0.027145174318471545
+      },
+      {
+        "trial": 12,
+        "alpha": 0.0,
+        "beta": 1.0,
+        "river_minus_money": -5.308090697207444,
+        "interaction": 0.0,
+        "corner_trials": [
+          12,
+          2,
+          12,
+          2
+        ],
+        "reward": -0.4646866251183231
+      },
+      {
+        "trial": 3,
+        "alpha": 0.25,
+        "beta": 0.0,
+        "river_minus_money": -4.524732747018845,
+        "interaction": 0.0,
+        "corner_trials": [
+          3,
+          3,
+          2,
+          2
+        ],
+        "reward": 0.3617579789721009
+      },
+      {
+        "trial": 8,
+        "alpha": 0.25,
+        "beta": 0.5,
+        "river_minus_money": -4.553573815136167,
+        "interaction": -0.0025214623186267104,
+        "corner_trials": [
+          8,
+          3,
+          7,
+          2
+        ],
+        "reward": 0.3318879863840462
+      },
+      {
+        "trial": 13,
+        "alpha": 0.25,
+        "beta": 1.0,
+        "river_minus_money": -4.9627074135410645,
+        "interaction": -0.01640652533713194,
+        "corner_trials": [
+          13,
+          3,
+          12,
+          2
+        ],
+        "reward": -0.12105141659000646
+      },
+      {
+        "trial": 4,
+        "alpha": 0.5,
+        "beta": 0.0,
+        "river_minus_money": -4.110559127326171,
+        "interaction": 0.0,
+        "corner_trials": [
+          4,
+          4,
+          2,
+          2
+        ],
+        "reward": 0.7758374281151641
+      },
+      {
+        "trial": 9,
+        "alpha": 0.5,
+        "beta": 0.5,
+        "river_minus_money": -4.1404226803898965,
+        "interaction": -0.0035439472650304893,
+        "corner_trials": [
+          9,
+          4,
+          7,
+          2
+        ],
+        "reward": 0.7447615276356412
+      },
+      {
+        "trial": 14,
+        "alpha": 0.5,
+        "beta": 1.0,
+        "river_minus_money": -4.549000397560235,
+        "interaction": -0.01687312904897631,
+        "corner_trials": [
+          14,
+          4,
+          12,
+          2
+        ],
+        "reward": 0.2908811443119972
+      },
+      {
+        "trial": 5,
+        "alpha": 0.75,
+        "beta": 0.0,
+        "river_minus_money": -3.6290435608186433,
+        "interaction": 0.0,
+        "corner_trials": [
+          5,
+          5,
+          2,
+          2
+        ],
+        "reward": 1.2572005958932326
+      },
+      {
+        "trial": 10,
+        "alpha": 0.75,
+        "beta": 0.5,
+        "river_minus_money": -3.65729697981417,
+        "interaction": -0.001933813196831835,
+        "corner_trials": [
+          10,
+          5,
+          7,
+          2
+        ],
+        "reward": 1.2275816127889985
+      },
+      {
+        "trial": 15,
+        "alpha": 0.75,
+        "beta": 1.0,
+        "river_minus_money": -4.041017373690988,
+        "interaction": 0.009594328312743095,
+        "corner_trials": [
+          15,
+          5,
+          12,
+          2
+        ],
+        "reward": 0.7971054711273715
+      },
+      {
+        "trial": 6,
+        "alpha": 1.0,
+        "beta": 0.0,
+        "river_minus_money": -3.062463153250026,
+        "interaction": 0.0,
+        "corner_trials": [
+          6,
+          6,
+          2,
+          2
+        ],
+        "reward": 1.8235784618106021
+      },
+      {
+        "trial": 11,
+        "alpha": 1.0,
+        "beta": 0.5,
+        "river_minus_money": -3.0842764142569097,
+        "interaction": 0.004506344791811223,
+        "corner_trials": [
+          11,
+          6,
+          7,
+          2
+        ],
+        "reward": 1.8002906070471103
+      },
+      {
+        "trial": 16,
+        "alpha": 1.0,
+        "beta": 1.0,
+        "river_minus_money": -3.3998983466991852,
+        "interaction": 0.08413294773592828,
+        "corner_trials": [
+          16,
+          6,
+          12,
+          2
+        ],
+        "reward": 1.4365772333273694
+      }
+    ]
+  }
+}
