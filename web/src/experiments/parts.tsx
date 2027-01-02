@@ -62,11 +62,17 @@ export function VerdictNote({
           <b>{signed(verdict.recomputed_reward, 6)}</b>.{" "}
         </>
       )}
-      {verdict.reasons.map((reason) => (
-        <span key={reason} className={cx(styles, "reason")}>
-          {reason}
-        </span>
-      ))}
+      {/* The two rewards are already side by side above. */}
+      {verdict.reasons
+        .filter(
+          (reason) =>
+            verdict.recomputed_reward === null || !reason.startsWith("The worker claimed a reward"),
+        )
+        .map((reason) => (
+          <span key={reason} className={cx(styles, "reason")}>
+            {reason}
+          </span>
+        ))}
     </Notice>
   );
 }

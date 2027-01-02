@@ -61,6 +61,9 @@ test("the bank experiment shows where the interaction changes sign, and why", as
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   await openBank(page);
   const point = card(page, "read-site").getByLabel("Point in the layer for At the final “the”");
   await expect(point).toHaveValue("mix_output");
@@ -79,6 +82,9 @@ test("the bank experiment shows where the interaction changes sign, and why", as
   const first = await checkSum(surface);
   expect(first.total).toBeCloseTo(-0.114553, 5);
   expect(first.trials).toEqual(["trial 16", "trial 6", "trial 12", "trial 2"]);
+
+  // The panel was open while the run was still going, and fills in once the trial is there.
+  await expect(surface.getByLabel("Selected cell")).toContainText("Likeliest next tokens");
 
   // Arrow keys walk the grid, and the evidence follows.
   await cell(surface, "1", "1").focus();

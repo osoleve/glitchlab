@@ -373,8 +373,10 @@ export function SurfaceExplorer({
         Object.keys(settings).every((id) => sameSetting(row.settings[id], settings[id])),
       )
     : [];
-  const trial = shownCell?.contrasts.find((item) => item.corners.here.trial !== undefined)?.corners
-    .here.trial;
+  // A trial still waiting has nothing to fetch yet.
+  const trial = shownCell?.contrasts.find(
+    ({ corners }) => corners.here.trial !== undefined && corners.here.state !== "waiting",
+  )?.corners.here.trial;
   const states = [
     ...new Set(
       [found, ...(other ? [other] : [])].flatMap((item) =>
