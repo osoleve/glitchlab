@@ -2102,6 +2102,42 @@
         "title": "GraphEdge",
         "type": "object"
       },
+      "GraphFileRequest": {
+        "description": "The contents of a graph file, before anything about it is known to be valid.",
+        "properties": {
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "GraphFileRequest",
+        "type": "object"
+      },
+      "GraphFileResponse": {
+        "description": "A graph read from a file, plus the definitions its nodes need.",
+        "properties": {
+          "definitions": {
+            "items": {
+              "$ref": "#/components/schemas/NodeDefinition"
+            },
+            "title": "Definitions",
+            "type": "array"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphSpec"
+          }
+        },
+        "required": [
+          "graph",
+          "definitions"
+        ],
+        "title": "GraphFileResponse",
+        "type": "object"
+      },
       "GraphNode": {
         "description": "A configured node in a Glitchlab graph.",
         "properties": {
@@ -8078,6 +8114,45 @@
         "tags": [
           "experiments"
         ]
+      }
+    },
+    "/api/graph-files": {
+      "post": {
+        "description": "Check a graph file and return it ready to edit. Nothing is saved.",
+        "operationId": "read_graph_file_api_graph_files_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Graph File"
       }
     },
     "/api/graph-templates": {

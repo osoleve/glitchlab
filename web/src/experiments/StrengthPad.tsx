@@ -49,7 +49,9 @@ export function StrengthPad({
   visits,
   scale,
   disabled = false,
+  joined = true,
   onMove,
+  onStep,
 }: {
   x: PadAxis;
   y: PadAxis;
@@ -59,7 +61,11 @@ export function StrengthPad({
   visits: Visit[];
   scale: Scale;
   disabled?: boolean;
+  /** Draw the order of the visits. */
+  joined?: boolean;
   onMove: (x: number, y: number) => void;
+  /** Take arrow keys as a direction instead of a distance. */
+  onStep?: (dx: number, dy: number) => void;
 }) {
   const [ref, width] = useWidth(320);
   const svg = useRef<SVGSVGElement>(null);
@@ -93,6 +99,10 @@ export function StrengthPad({
       );
     } else if (by) {
       event.preventDefault();
+      if (onStep) {
+        onStep(Math.sign(by[0]), Math.sign(by[1]));
+        return;
+      }
       onMove(
         settle(fraction(requested.x, x.minimum, x.maximum) + by[0], x, 0.004),
         settle(fraction(requested.y, y.minimum, y.maximum) + by[1], y, 0.004),
@@ -159,10 +169,12 @@ export function StrengthPad({
               y2={py(mark)}
             />
           ))}
-          <polyline
-            className={cx(styles, "trail")}
-            points={visits.map((visit) => `${px(visit.x)},${py(visit.y)}`).join(" ")}
-          />
+          {joined && (
+            <polyline
+              className={cx(styles, "trail")}
+              points={visits.map((visit) => `${px(visit.x)},${py(visit.y)}`).join(" ")}
+            />
+          )}
           {latest.map((visit) => (
             <circle
               key={visit.step}

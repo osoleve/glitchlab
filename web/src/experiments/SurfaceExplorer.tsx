@@ -22,6 +22,7 @@ import {
 import { NextTokens } from "./NextTokens";
 import { Notice } from "./parts";
 import { type Measure, measuresOf, sameSetting } from "./resultsModel";
+import { StrengthPad, type Visit } from "./StrengthPad";
 import styles from "./Surface.module.css";
 import { cellText, LENSES, LensPicker, type Scale, ScaleKey, SurfaceGrid } from "./SurfaceGrid";
 import { compact, decimalsFor } from "./strengths";
@@ -68,6 +69,71 @@ function scaleFor(found: Surface[], measure: Measure, lens: Lens, limit?: number
     digits: decimalsFor(natural),
     diverging: lens !== "raw" || measure.kind === "signed",
   };
+}
+
+const visitsOf = (found: Surface): Visit[] =>
+  found.cells.flat().flatMap((cell) => {
+    const trial = cell.contrasts[0]?.corners.here.trial;
+    return trial === undefined ? [] : [{ x: cell.x, y: cell.y, value: cell.value, step: trial }];
+  });
+
+/** Random strengths share almost no rows or columns, so a grid would be nearly all gaps. */
+function scattered(found: Surface): boolean {
+  const places = found.xs.length * found.ys.length;
+  return places > 60 && places > 4 * visitsOf(found).length;
+}
+
+/** The tested points of a random design, each where it was really tested. */
+function ScatteredCells({
+  found,
+  names,
+  scale,
+  selected,
+  onSelect,
+}: {
+  found: Surface;
+  names: { x: string; y: string };
+  scale: Scale;
+  selected?: { x: number; y: number };
+  onSelect: (x: number, y: number) => void;
+}) {
+  const visits = visitsOf(found);
+  const axis = (label: string, levels: number[]) => ({
+    label,
+    minimum: Math.min(0, levels[0]),
+    maximum: Math.max(0, levels[levels.length - 1]),
+    marks: [0],
+  });
+  const [across, up] = [axis(names.x, found.xs), axis(names.y, found.ys)];
+  const gap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(
+      (a.x - b.x) / (across.maximum - across.minimum || 1),
+      (a.y - b.y) / (up.maximum - up.minimum || 1),
+    );
+  const nearest = (to: { x: number; y: number }, among: Visit[]) => {
+    const found = [...among].sort((a, b) => gap(a, to) - gap(b, to))[0];
+    if (found) onSelect(found.x, found.y);
+  };
+  const at = selected ?? visits[0];
+  return (
+    <StrengthPad
+      x={across}
+      y={up}
+      requested={at}
+      evaluated={at}
+      pending={false}
+      visits={visits}
+      joined={false}
+      scale={scale}
+      onMove={(x, y) => nearest({ x, y }, visits)}
+      onStep={(dx, dy) =>
+        nearest(
+          at,
+          visits.filter((visit) => (visit.x - at.x) * dx + (visit.y - at.y) * dy > 0),
+        )
+      }
+    />
+  );
 }
 
 /** One run's surface, with its axes named and its controls kept outside the grid. */
@@ -118,18 +184,28 @@ function RunSurface({
         <b>↑ {nameOf(experiment, plane.y)}</b>{" "}
         <span>{axisText(experiment, plane.y, plane.ySites)}</span>
       </p>
-      <SurfaceGrid
-        found={found}
-        measure={measure}
-        scale={scale}
-        label={`${measure.label}, ${LENSES.find((item) => item.id === lens)?.label}: ${nameOf(experiment, plane.x)} across, ${nameOf(experiment, plane.y)} up${heading ? `, ${heading}` : ""}`}
-        selected={selected}
-        onSelect={onSelect}
-        onOpen={(cell) => {
-          const trial = cell.contrasts[0]?.corners.here.trial;
-          if (trial !== undefined) onOpenTrial?.(trial);
-        }}
-      />
+      {scattered(found) ? (
+        <ScatteredCells
+          found={found}
+          names={{ x: nameOf(experiment, plane.x), y: nameOf(experiment, plane.y) }}
+          scale={scale}
+          selected={selected}
+          onSelect={onSelect}
+        />
+      ) : (
+        <SurfaceGrid
+          found={found}
+          measure={measure}
+          scale={scale}
+          label={`${measure.label}, ${LENSES.find((item) => item.id === lens)?.label}: ${nameOf(experiment, plane.x)} across, ${nameOf(experiment, plane.y)} up${heading ? `, ${heading}` : ""}`}
+          selected={selected}
+          onSelect={onSelect}
+          onOpen={(cell) => {
+            const trial = cell.contrasts[0]?.corners.here.trial;
+            if (trial !== undefined) onOpenTrial?.(trial);
+          }}
+        />
+      )}
       <p className={cx(styles, "axis", "is-across")}>
         <b>{nameOf(experiment, plane.x)} →</b>{" "}
         <span>{axisText(experiment, plane.x, plane.xSites)}</span>
@@ -267,9 +343,12 @@ export function SurfaceExplorer({
   }, [besideId]);
 
   const wanted = memory.cell;
-  // Until someone picks a cell, show the far corner, where both edits are strongest.
-  const picked =
-    found && found.xs.length > 0
+  // Until someone picks a cell, show the far corner, where both edits are strongest. A random
+  // design has nothing there, so it starts at the first point it tested.
+  const loose = found && scattered(found) ? visitsOf(found) : undefined;
+  const picked = loose
+    ? (loose.find((visit) => visit.x === wanted?.x && visit.y === wanted?.y) ?? loose[0])
+    : found && found.xs.length > 0
       ? {
           x: wanted && found.xs.includes(wanted.x) ? wanted.x : found.xs[found.xs.length - 1],
           y: wanted && found.ys.includes(wanted.y) ? wanted.y : found.ys[found.ys.length - 1],

@@ -34,6 +34,7 @@ import {
   fetchGraphTemplate,
   fetchGraphTemplates,
   fetchWorkflow,
+  readGraphFile,
   runGraphStreaming,
   saveWorkflow,
   updateGraph,
@@ -1433,6 +1434,41 @@ export function GlitchlabWorkbench() {
     }
   };
 
+  const openGraphFile = async (file: File) => {
+    setLoadingDocumentId("file");
+    setGraphLibraryError(undefined);
+    try {
+      const opened = await readGraphFile(file);
+      openHydratedDraft(opened.graph, opened.definitions);
+    } catch (error) {
+      setGraphLibraryError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setLoadingDocumentId(undefined);
+    }
+  };
+
+  const downloadGraph = () => {
+    const graph = serializeGraph(
+      graphName,
+      nodes,
+      edges,
+      frames,
+      edgeRouting,
+      wires,
+      wireBundles,
+      notes,
+    );
+    const url = URL.createObjectURL(
+      new Blob([`${JSON.stringify(graph, null, 2)}\n`], { type: "application/json" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${graphName.trim().replace(/[^\p{L}\p{N}]+/gu, "-") || "graph"}.graph.json`;
+    link.click();
+    // Some browsers read the address after the click returns.
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
   const openStarterCopy = () => {
     if (!catalog) return;
     const starter = createStarterGraph(catalog.nodes);
@@ -2484,6 +2520,7 @@ export function GlitchlabWorkbench() {
           setGraphLibraryError(undefined);
           setGraphLibraryOpen(true);
         }}
+        onDownloadGraph={downloadGraph}
         onRequestSaveGraph={requestSaveGraph}
         onRequestStarterReset={requestStarterReset}
         onToggleAfterHours={() => setAfterHours((current) => !current)}
@@ -2757,6 +2794,28 @@ export function GlitchlabWorkbench() {
               </div>
             </div>
             <div className={cx(styles, "graph-library-scroll")}>
+              <label className={cx(styles, "graph-library-item graph-file-item")}>
+                <span>
+                  <strong>Open a graph file</strong>
+                  <small>A .json you downloaded or were sent · opens in a new tab</small>
+                </span>
+                {loadingDocumentId === "file" ? (
+                  <LoaderCircle className={cx(styles, "spin-icon")} size={15} />
+                ) : (
+                  <FolderOpen size={15} />
+                )}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Open a graph file"
+                  disabled={Boolean(loadingDocumentId) || !catalog}
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0];
+                    event.target.value = "";
+                    if (chosen) void openGraphFile(chosen);
+                  }}
+                />
+              </label>
               <section className={cx(styles, "graph-library-section")}>
                 <div className={cx(styles, "graph-library-section-heading")}>
                   <strong>Templates</strong>

@@ -1,5 +1,6 @@
 import {
   Bug,
+  Download,
   FilePlus2,
   FlaskConical,
   FolderOpen,
@@ -32,6 +33,7 @@ interface WorkbenchTopBarProps {
   running: boolean;
   savingGraph: boolean;
   savingWorkflow: boolean;
+  onDownloadGraph: () => void;
   onExecute: () => void;
   onGraphNameChange: (name: string) => void;
   onOpenEditSaveDialog: () => void;
@@ -60,6 +62,7 @@ export function WorkbenchTopBar({
   running,
   savingGraph,
   savingWorkflow,
+  onDownloadGraph,
   onExecute,
   onGraphNameChange,
   onOpenEditSaveDialog,
@@ -198,6 +201,16 @@ export function WorkbenchTopBar({
               aria-label="Save as a new graph"
             >
               <FilePlus2 size={15} />
+            </button>
+            <button
+              type="button"
+              className={cx(styles, "secondary-button compact-action-button")}
+              onClick={onDownloadGraph}
+              disabled={!catalog || nodeCount === 0}
+              title="Download this graph as a file. Open reads it back."
+              aria-label="Download this graph"
+            >
+              <Download size={15} />
             </button>
             {activeTabId === "main" && !activeGraph && (
               <button

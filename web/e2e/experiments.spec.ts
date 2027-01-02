@@ -122,7 +122,9 @@ test("the same cards ask a new question without new code", async ({ page }) => {
   const bench = page.getByRole("dialog");
   await expect(bench.getByText("11 of 11 trials", { exact: false })).toBeVisible();
   await expect(bench.getByText("Self-patches changed nothing, as they should.")).toBeVisible();
-  await expect(bench.getByRole("heading", { name: /Layer 2 · pass 2 at/ })).toBeVisible();
+  await expect(
+    bench.getByRole("heading", { name: /Layer 2 · pass 2 · after the layer at/ }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -162,14 +164,14 @@ test("a run can be stopped, resumed, read, exported, and compared", async ({ pag
     timeout: 20_000,
   });
   await bench.getByRole("tab", { name: "History" }).click();
-  const boxes = bench.getByRole("checkbox");
+  const boxes = bench.getByRole("checkbox", { name: /^Compare Where does the river live/ });
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await bench.getByRole("button", { name: "Compare these two" }).click();
   await expect(bench.getByLabel("Comparison")).toContainText("Both ran the same experiment.");
   await expect(bench.getByLabel("Comparison")).toContainText("327 trials match");
 
-  await bench.getByLabel("Import a payload or run").setInputFiles({
+  await bench.getByLabel("Import a payload, run or graph").setInputFiles({
     name: "run.zip",
     mimeType: "application/zip",
     buffer: await readFile(path),

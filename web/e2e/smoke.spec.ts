@@ -652,7 +652,7 @@ test("modifier-selected wires can be tied, moved, recolored, and pulled from the
   await page.getByLabel("Wire color").selectOption("rose");
   await expect(endpointWire.locator(".react-flow__edge-path")).toHaveCSS(
     "stroke",
-    "rgb(217, 134, 174)",
+    "rgb(181, 67, 127)",
   );
   await page.getByRole("button", { name: "Tie", exact: true }).click();
 

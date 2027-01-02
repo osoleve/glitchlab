@@ -179,11 +179,23 @@ class ToyModel:
             ],
             notes=[
                 f"Axes: {', '.join(self.axes)}.",
-                f"Known words: {', '.join(word.strip() for word in self.word_ids)}.",
+                f"Known words: {', '.join(sorted({word.strip() for word in self.word_ids}))}.",
+                *self._spelling_note(),
                 "Any other text is split into single bytes that carry almost no meaning.",
                 "Word meanings were written by hand, so results say nothing about a real model.",
             ],
         )
+
+    def _spelling_note(self) -> list[str]:
+        """Say which words are two tokens, one with a leading space and one without."""
+
+        both = [word for word in self.word_ids if f" {word}" in self.word_ids]
+        if not both:
+            return []
+        return [
+            "A word with a space before it is its own token. These also have a second token "
+            f"without the space: {', '.join(sorted(both))}."
+        ]
 
     def tokenize(self, text: str) -> list[TokenPiece]:
         """Split text into known words and single bytes, without losing a character."""

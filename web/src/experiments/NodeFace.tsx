@@ -335,6 +335,7 @@ function SiteFace({ data, inspection }: FaceProps) {
   const pick = (side: SideView, at: number) => data.onUpdateFields?.(tokenRule(side.tokens, at));
   const locked = ["token", "match", "occurrence", "index"].some((name) => wired(data, name));
   const chosen = view.visits.map(([layer, pass]) => ({ layer, pass }));
+  const point = String(data.config.point ?? view.model.points[0]?.id);
   return (
     <div className={cx(styles, "site")}>
       {view.cases.length > 1 && (
@@ -377,10 +378,30 @@ function SiteFace({ data, inspection }: FaceProps) {
       <VisitGrid
         model={view.model}
         chosen={chosen}
-        point={String(data.config.point ?? view.model.points[0]?.id)}
+        point={point}
         disabled={wired(data, "visits")}
         onChange={(visits) => data.onUpdateFields?.({ visits: formatVisits(visits, view.model) })}
       />
+      {view.model.points.length > 1 && (
+        <label className={cx(styles, "point")}>
+          <span>point</span>
+          <select
+            aria-label={`Point in the layer for ${data.title}`}
+            value={point}
+            disabled={wired(data, "point")}
+            onChange={(event) => data.onUpdateFields?.({ point: event.target.value })}
+          >
+            {!view.model.points.some((item) => item.id === point) && (
+              <option value={point}>{point} (not offered here)</option>
+            )}
+            {view.model.points.map((item) => (
+              <option key={item.id} value={item.id} title={item.description}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <small className={cx(styles, "axis-note")}>
         layer → · {chosen.length === 1 ? "drag or Shift-click for more" : `${chosen.length} places`}
       </small>

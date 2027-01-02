@@ -198,6 +198,10 @@ export type GraphTemplateSummary = ApiSchemas["GraphTemplateSummary"];
 export type LoadGraphDocumentResponse = Omit<ApiSchemas["LoadGraphDocumentResponse"], "graph"> & {
   graph: GraphDocument;
 };
+export type GraphFileResponse = Omit<ApiSchemas["GraphFileResponse"], "graph" | "definitions"> & {
+  graph: GraphSpec;
+  definitions: NodeDefinition[];
+};
 export type LoadGraphTemplateResponse = Omit<
   ApiSchemas["LoadGraphTemplateResponse"],
   "template"

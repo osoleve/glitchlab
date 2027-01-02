@@ -98,7 +98,6 @@ function TokenRow({
           const why = marks.get(index);
           return (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: a token is its position
               key={index}
               className={cx(styles, why && "is-marked")}
               title={`Token ${index}${why ? `: ${why.join(", ")}` : ""}`}

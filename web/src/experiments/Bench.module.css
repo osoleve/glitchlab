@@ -1070,3 +1070,25 @@
   background: var(--red-wash);
   outline: 1px solid var(--red-ink);
 }
+
+/* The canvas needs a wide window. The results do not. */
+@media (max-width: 1100px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bench-header {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .play {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .details {
+    max-height: none;
+  }
+}

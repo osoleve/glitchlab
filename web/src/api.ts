@@ -7,6 +7,7 @@ import type {
   GraphDocument,
   GraphDocumentDraft,
   GraphDocumentSummary,
+  GraphFileResponse,
   GraphSpec,
   GraphTemplateSummary,
   LoadGraphDocumentResponse,
@@ -446,6 +447,29 @@ export async function fetchGraphTemplate(templateId: string): Promise<LoadGraphT
     throw await documentResponseError(response, "Template load failed");
   }
   return decodeJson(response, "Template load request", isLoadGraphTemplatePayload);
+}
+
+/** Read a graph file. The server checks it and supplies what its nodes need. Nothing is saved. */
+export async function readGraphFile(file: Blob): Promise<GraphFileResponse> {
+  let content: unknown;
+  try {
+    content = JSON.parse(await file.text());
+  } catch {
+    throw new Error("This file is not JSON, so it cannot hold a graph.");
+  }
+  if (!isRecord(content)) throw new Error("This JSON file does not hold a graph.");
+  const response = await fetch("/api/graph-files", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+  if (!response.ok) throw await documentResponseError(response, "Graph file");
+  return decodeJson(
+    response,
+    "Graph file",
+    (value): value is GraphFileResponse =>
+      isRecord(value) && isGraphSpec(value.graph) && Array.isArray(value.definitions),
+  );
 }
 
 export async function saveWorkflow(draft: WorkflowDraft): Promise<SaveWorkflowResponse> {

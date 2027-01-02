@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
 
 from . import __version__
 from .catalog import get_catalog
@@ -31,7 +32,10 @@ from .models import (
     GraphDocumentListResponse,
     GraphDocumentResponse,
     GraphDocumentUpdate,
+    GraphFileRequest,
+    GraphFileResponse,
     GraphRunFailure,
+    GraphSpec,
     GraphTemplateListResponse,
     HealthResponse,
     LoadGraphDocumentResponse,
@@ -212,6 +216,28 @@ def delete_graph(graph_id: str) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=404, detail={"message": str(exc)}) from exc
     return {"deleted": deleted}
+
+
+@app.post("/api/graph-files", response_model=GraphFileResponse)
+def read_graph_file(request: GraphFileRequest) -> dict[str, Any]:
+    """Check a graph file and return it ready to edit. Nothing is saved."""
+
+    # A saved document wraps its graph. A downloaded graph and an example are the graph itself.
+    content = request.content
+    inner = content.get("graph")
+    try:
+        graph = GraphSpec.model_validate(inner if isinstance(inner, dict) else content)
+        definitions = GraphStore(GraphEngine().workspace).definitions(graph)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = " › ".join(str(part) for part in first["loc"])
+        raise HTTPException(
+            status_code=422,
+            detail={"message": f"This is not a graph file. {where}: {first['msg']}."},
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    return {"graph": graph.model_dump(mode="json"), "definitions": definitions}
 
 
 @app.get("/api/graph-templates", response_model=GraphTemplateListResponse)

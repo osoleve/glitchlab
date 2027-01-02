@@ -468,6 +468,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/graph-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Graph File
+         * @description Check a graph file and return it ready to edit. Nothing is saved.
+         */
+        post: operations["read_graph_file_api_graph_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/graph-templates": {
         parameters: {
             query?: never;
@@ -1608,6 +1628,25 @@ export interface components {
             target: string;
             /** Target Port */
             target_port: string;
+        };
+        /**
+         * GraphFileRequest
+         * @description The contents of a graph file, before anything about it is known to be valid.
+         */
+        GraphFileRequest: {
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * GraphFileResponse
+         * @description A graph read from a file, plus the definitions its nodes need.
+         */
+        GraphFileResponse: {
+            /** Definitions */
+            definitions: components["schemas"]["NodeDefinition"][];
+            graph: components["schemas"]["GraphSpec"];
         };
         /**
          * GraphNode
@@ -4519,6 +4558,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkerListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_graph_file_api_graph_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GraphFileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphFileResponse"];
                 };
             };
             /** @description Validation Error */

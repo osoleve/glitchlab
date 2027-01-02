@@ -423,6 +423,13 @@ export function Inspector({
                           value={String(value ?? "")}
                           onChange={(event) => onUpdateField(field.name, event.target.value)}
                         >
+                          {/* A setting nobody offers now must not pass for the first one in the list. */}
+                          {value !== undefined &&
+                            !field.options.some((option) => option.value === String(value)) && (
+                              <option value={String(value)}>
+                                {String(value) || "not set"} (not offered here)
+                              </option>
+                            )}
                           {field.options.map((option) => (
                             <option value={option.value} key={option.value}>
                               {option.label}

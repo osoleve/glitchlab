@@ -559,6 +559,19 @@ class LoadGraphTemplateResponse(BaseModel):
     definitions: list[NodeDefinition]
 
 
+class GraphFileRequest(BaseModel):
+    """The contents of a graph file, before anything about it is known to be valid."""
+
+    content: dict[str, Any]
+
+
+class GraphFileResponse(BaseModel):
+    """A graph read from a file, plus the definitions its nodes need."""
+
+    graph: GraphSpec
+    definitions: list[NodeDefinition]
+
+
 class DeletedGraphDocument(BaseModel):
     """Recoverable deletion metadata for one mutable graph."""
 

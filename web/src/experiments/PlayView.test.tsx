@@ -41,6 +41,16 @@ const scores = (fish: number) => ({
   outside_probability: 0,
 });
 
+const verdict = (reward: number, claimed = reward) => ({
+  status: claimed === reward ? "verified" : "disputed",
+  reward: claimed === reward ? reward : null,
+  admissible: claimed === reward,
+  claimed_reward: claimed,
+  recomputed_reward: reward,
+  measurements_sound: true,
+  reasons: claimed === reward ? [] : ["The reward does not follow from the measurements."],
+});
+
 function step(index: number, action: Parameters<typeof api.takeStep>[1]): StepRecord {
   const strength = action.settings.push.value;
   return {
@@ -49,6 +59,7 @@ function step(index: number, action: Parameters<typeof api.takeStep>[1]): StepRe
     actor: "person",
     action,
     error: null,
+    verdict: verdict(strength),
     observation: {
       measurements: {
         before: scores(0),
@@ -132,5 +143,39 @@ describe("PlayView", () => {
     await waitFor(() => expect(waiting).toHaveLength(2));
     await act(async () => waiting[1]());
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("names a disputed reward and shows both numbers, and still shows a true zero", async () => {
+    render(<PlayView experiment={experiment} digest="d" worker="toy" />);
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    await act(async () => waiting[0]());
+    expect(screen.getByRole("region", { name: "Reward" })).toHaveTextContent("0.00");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    vi.mocked(api.takeStep).mockImplementationOnce(async (_session, action) => ({
+      ...step(1, action),
+      verdict: verdict(-0.5, 4.5) as unknown as StepRecord["verdict"],
+    }));
+    fireEvent.change(screen.getByRole("slider", { name: "Push strength slider" }), {
+      target: { value: "1" },
+    });
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The worker claimed +4.500000");
+    expect(alert).toHaveTextContent("−0.500000");
+    expect(screen.getByRole("region", { name: "Reward" })).toHaveTextContent("No usable reward");
+  });
+
+  it("does not pull someone back from an older step when a late answer arrives", async () => {
+    render(<PlayView experiment={experiment} digest="d" worker="toy" />);
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    await act(async () => waiting[0]());
+    fireEvent.click(screen.getByRole("button", { name: "Layer 1, pass 1" }));
+    await act(async () => waiting[1]());
+    fireEvent.click(screen.getByRole("button", { name: "Layer 0, pass 1" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Recorded step" }), {
+      target: { value: "0" },
+    });
+    await act(async () => waiting[2]());
+    expect(screen.getByText("Step 1 of 3")).toBeVisible();
   });
 });

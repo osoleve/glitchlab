@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assertWirePresentationPreserved, hydrateGraph, serializeGraph } from "./graph";
 import type {
+  GraphSpec,
   NodeDefinition,
   WireBundle,
   WorkflowFrame,
@@ -218,6 +219,27 @@ describe("graph presentation", () => {
     expect(hydrateGraph(graph, [previewDefinition]).nodes[0]?.data.canvasPreviewVisible).toBe(
       false,
     );
+  });
+
+  it("takes built-in choices from the live catalog and versions from the stored graph", () => {
+    const kind = (name: string, label: string, workflow?: object) =>
+      ({
+        kind: name,
+        label,
+        category: "x",
+        description: "",
+        inputs: [],
+        outputs: [],
+        fields: [],
+        ...(workflow && { workflow }),
+      }) as unknown as NodeDefinition;
+    const node = (name: string) => ({ id: name, kind: name, config: {}, position: { x: 0, y: 0 } });
+    const { nodes } = hydrateGraph(
+      { name: "g", nodes: [node("site"), node("saved")], edges: [] } as unknown as GraphSpec,
+      [kind("site", "live"), kind("saved", "latest", { id: "w" })],
+      [kind("site", "bare"), kind("saved", "pinned", { id: "w" })],
+    );
+    expect(nodes.map((item) => item.data.definition.label)).toEqual(["live", "pinned"]);
   });
 
   it("round-trips editable notes as presentation-only state", () => {

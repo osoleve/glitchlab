@@ -1,5 +1,13 @@
-import { ArrowLeftRight, Download, GitFork, LoaderCircle, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  Download,
+  GitFork,
+  LoaderCircle,
+  Upload,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readGraphFile } from "../api";
 import { moduleClassNames as cx } from "../moduleClassNames";
 import type { GraphSpec } from "../types";
 import * as api from "./api";
@@ -7,8 +15,27 @@ import styles from "./Bench.module.css";
 import { SimulatedBadge } from "./NodeFace";
 import { Notice } from "./parts";
 import { compact, signed } from "./strengths";
-import type { RunComparison, RunSummary, SessionSummary } from "./types";
+import type { RunComparison, RunSummary, SessionSummary, Verdict } from "./types";
 import { STATUS_LABELS, shortTime } from "./words";
+
+function RewardCell({ verdict }: { verdict: Verdict }) {
+  if (verdict.status !== "disputed") {
+    return (
+      <td>
+        {verdict.reward === null
+          ? verdict.claimed_reward === null
+            ? "none"
+            : "not checked"
+          : signed(verdict.reward)}
+      </td>
+    );
+  }
+  return (
+    <td className={cx(styles, "disputed")} title={verdict.reasons.join(" ")}>
+      <AlertTriangle size={12} aria-hidden="true" /> disputed
+    </td>
+  );
+}
 
 function Comparison({ comparison }: { comparison: RunComparison }) {
   const { left, right } = comparison;
@@ -23,7 +50,12 @@ function Comparison({ comparison }: { comparison: RunComparison }) {
           : comparison.same_question
             ? "They ask the same question in different ways."
             : "They ask different questions."}{" "}
-        {comparison.matched.length.toLocaleString("en-US")} trials match.
+        {comparison.matched.length.toLocaleString("en-US")} trial
+        {comparison.matched.length === 1 ? " matches" : "s match"}.
+        {(comparison.unmatched_left > 0 || comparison.unmatched_right > 0) &&
+          ` ${comparison.unmatched_left} on the left and ${comparison.unmatched_right} on the right have no partner.`}
+        {(comparison.ambiguous ?? 0) > 0 &&
+          ` ${comparison.ambiguous} could pair with more than one trial, so they are left unpaired.`}
       </p>
       {comparison.remarks.map((remark) => (
         <Notice key={remark}>{remark}</Notice>
@@ -55,6 +87,7 @@ function Comparison({ comparison }: { comparison: RunComparison }) {
             <thead>
               <tr>
                 <th scope="col">Trial</th>
+                <th scope="col">Paired by</th>
                 <th scope="col">Left reward</th>
                 <th scope="col">Right reward</th>
                 <th scope="col">Largest score difference</th>
@@ -64,9 +97,20 @@ function Comparison({ comparison }: { comparison: RunComparison }) {
               {comparison.matched.slice(0, 200).map((item) => (
                 <tr key={`${item.left}-${item.right}`}>
                   <th scope="row">{item.label}</th>
-                  <td>{item.left_reward === null ? "—" : signed(item.left_reward)}</td>
-                  <td>{item.right_reward === null ? "—" : signed(item.right_reward)}</td>
-                  <td>{item.identical ? "identical" : compact(item.largest_difference)}</td>
+                  <td>
+                    {item.basis === "requested"
+                      ? "the same request"
+                      : "the same computation, strength 0 skipped"}
+                  </td>
+                  <RewardCell verdict={item.left_verdict} />
+                  <RewardCell verdict={item.right_verdict} />
+                  <td>
+                    {!item.trusted
+                      ? "a measurement is in doubt"
+                      : item.identical
+                        ? "identical"
+                        : compact(item.largest_difference)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -120,9 +164,18 @@ export function HistoryView({
     setError(undefined);
     setNotice(undefined);
     try {
+      if (/\.json$/i.test(chosen.name) || chosen.type === "application/json") {
+        onOpenGraph((await readGraphFile(chosen)).graph);
+        return;
+      }
       const found = await api.importArchive(chosen);
       if (found.kind === "run") {
-        setNotice("Run imported and verified.");
+        const added = (await api.fetchRuns()).runs.find((run) => run.id === found.run_id);
+        setNotice(
+          added && (added.disputed > 0 || added.conflicts > 0)
+            ? "Run imported. Its files are intact, and some of its results are still disputed."
+            : "Run imported and verified.",
+        );
         load();
       } else {
         onOpenExperiment(found.experiment_digest);
@@ -166,14 +219,14 @@ export function HistoryView({
           {picked.length === 2 ? "Compare these two" : "Tick two to compare"}
         </button>
         <button type="button" onClick={() => file.current?.click()}>
-          <Upload size={13} /> Import a payload or run
+          <Upload size={13} /> Import a payload, run or graph
         </button>
         <input
           ref={file}
           type="file"
-          accept=".zip,application/zip"
+          accept=".zip,.json,application/zip,application/json"
           hidden
-          aria-label="Import a payload or run"
+          aria-label="Import a payload, run or graph"
           onChange={(event) => {
             const chosen = event.target.files?.[0];
             event.target.value = "";
@@ -235,6 +288,12 @@ export function HistoryView({
                   <td>
                     {run.committed} of {run.trials}
                     {run.status !== "completed" && `, ${STATUS_LABELS[run.status].toLowerCase()}`}
+                    {run.disputed > 0 && (
+                      <span className={cx(styles, "disputed")}>
+                        {" "}
+                        <AlertTriangle size={12} aria-hidden="true" /> {run.disputed} disputed
+                      </span>
+                    )}
                   </td>
                   <td>
                     {run.worker_label} {run.simulated && <SimulatedBadge />}

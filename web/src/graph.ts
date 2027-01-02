@@ -147,8 +147,12 @@ export function hydrateGraph(
   const definitions = new Map(
     catalogDefinitions.map((definition) => [definition.kind, definition]),
   );
+  // A stored graph pins the exact version of a saved workflow. Built-in nodes come from the live
+  // catalog, which also knows what the connected models and plugins offer.
   for (const definition of exactDefinitions) {
-    definitions.set(definition.kind, definition);
+    if (definition.workflow || !definitions.has(definition.kind)) {
+      definitions.set(definition.kind, definition);
+    }
   }
   const presentation = graph.presentation;
   const previewVisibility = new Map(
